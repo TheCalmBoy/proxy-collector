@@ -1,0 +1,2 @@
+vless://eae7dbe5-2ccf-46e1-88fd-dc6106c26ecf@blob.plumstatic.com:443?security=tls&type=ws&path=%2Fws&sni=blob.plumstatic.com&fp=chrome#US-DC-AS13335-13020B07EC70
+vless://eae7dbe5-2ccf-46e1-88fd-dc6106c26ecf@static.plumstatic.com:443?security=tls&type=ws&path=%2Fws&sni=static.plumstatic.com&fp=chrome#US-DC-AS13335-C3C65518DDCD

@@ -1,0 +1,2 @@
+vless://5417d0d9-ba23-42a1-9425-bba5567a85e3@194.61.31.126:2053?fp=chrome&pbk=5_-ncZs7cENEH51O_uM5YeF3psaKwQLoFNXjj5HztGI&security=reality&sid=83877c9bc8b1934e&sni=www.apple.com&type=tcp#FR-DC-AS141995-965B401CE6FB
+vless://eae7dbe5-2ccf-46e1-88fd-dc6106c26ecf@img2.plumstatic.com:443?security=tls&type=ws&path=%2Fws&sni=img2.plumstatic.com&fp=chrome#US-DC-AS13335-06FC42F2DD3C
