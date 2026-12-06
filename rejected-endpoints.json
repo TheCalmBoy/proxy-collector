@@ -1,0 +1,75 @@
+{
+  "generated_at": "2026-12-06T17:12:35.608735+00:00",
+  "endpoints": [
+    {
+      "server": "185.215.132.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.590286+00:00"
+    },
+    {
+      "server": "192.9.250.241",
+      "server_port": 443,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-06T17:12:35.585018+00:00"
+    },
+    {
+      "server": "193.151.163.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.588510+00:00"
+    },
+    {
+      "server": "195.123.226.21",
+      "server_port": 443,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.582508+00:00"
+    },
+    {
+      "server": "202.50.253.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.585484+00:00"
+    },
+    {
+      "server": "202.50.253.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.585184+00:00"
+    },
+    {
+      "server": "202.50.253.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.588223+00:00"
+    },
+    {
+      "server": "202.50.253.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.596688+00:00"
+    },
+    {
+      "server": "202.50.253.63",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.583255+00:00"
+    },
+    {
+      "server": "202.50.253.90",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-06T17:12:35.586846+00:00"
+    }
+  ]
+}
