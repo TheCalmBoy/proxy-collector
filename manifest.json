@@ -1,0 +1,112 @@
+{
+  "generated_at": "2026-12-12T20:01:05.199801+00:00",
+  "source": "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt",
+  "sources": [
+    "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt",
+    "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/sub/ss.txt",
+    "https://raw.githubusercontent.com/iampedii/whitedns-sub/main/base64.txt"
+  ],
+  "geoip_database": "DB-IP Lite IP to Country MMDB",
+  "geoip_license": "CC BY 4.0 (attribution: https://db-ip.com)",
+  "ip_classification": "ip-api.com batch (hosting -> DC/RES)",
+  "stats": {
+    "source_entries": 1398,
+    "upstream_entries": 3093,
+    "carryover_entries": 0,
+    "parsed_entries": 1398,
+    "unresolved_entries": 0,
+    "unsupported_entries": 0,
+    "unique_ips": 721,
+    "ip_api_success": 1398,
+    "ip_api_failed": 0,
+    "protocols": {
+      "anytls": 1,
+      "hy2": 1,
+      "hysteria": 1,
+      "hysteria2": 12,
+      "ss": 654,
+      "trojan": 12,
+      "vless": 397,
+      "vmess": 320
+    },
+    "classifications": {
+      "DC": 548,
+      "RES": 850
+    },
+    "durations_seconds": {
+      "fetch_sources": 0.158,
+      "parse_and_dns": 4.873,
+      "parse_and_geoip": 0.016,
+      "ip_api_and_annotation": 3.944,
+      "before_output": 8.993,
+      "build_outputs_before_manifest": 0.007
+    },
+    "country_counts": {
+      "AE": 4,
+      "AL": 3,
+      "AT": 13,
+      "AU": 3,
+      "BG": 2,
+      "BR": 4,
+      "BY": 1,
+      "CA": 45,
+      "CH": 22,
+      "CZ": 2,
+      "DE": 81,
+      "EE": 3,
+      "ES": 23,
+      "FI": 17,
+      "FR": 93,
+      "GB": 68,
+      "HK": 13,
+      "IE": 12,
+      "IL": 4,
+      "IN": 1,
+      "IR": 9,
+      "IT": 33,
+      "JP": 146,
+      "KR": 18,
+      "KZ": 15,
+      "LT": 9,
+      "LV": 4,
+      "MY": 2,
+      "NE": 5,
+      "NL": 170,
+      "PL": 23,
+      "RU": 9,
+      "SE": 23,
+      "SG": 69,
+      "TR": 10,
+      "TW": 1,
+      "US": 431,
+      "VN": 5,
+      "ZA": 2
+    },
+    "output_entries": 1398,
+    "per_source": {
+      "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt": {
+        "candidates": 909,
+        "after_dedup": 909,
+        "overlap": 0
+      },
+      "https://raw.githubusercontent.com/hamedcode/port-based-v2ray-configs/main/sub/ss.txt": {
+        "candidates": 418,
+        "after_dedup": 418,
+        "overlap": 0
+      },
+      "https://raw.githubusercontent.com/iampedii/whitedns-sub/main/base64.txt": {
+        "candidates": 71,
+        "after_dedup": 71,
+        "overlap": 0
+      }
+    },
+    "verified_survivors": 322,
+    "verified_countries": 24
+  },
+  "files": {
+    "all": "all.txt",
+    "all_base64": "all.base64.txt",
+    "countries": "countries/",
+    "enriched": "enriched-configs.json"
+  }
+}
