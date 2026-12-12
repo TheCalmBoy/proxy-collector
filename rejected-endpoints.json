@@ -1,0 +1,166 @@
+{
+  "generated_at": "2026-12-12T20:11:46.500183+00:00",
+  "endpoints": [
+    {
+      "server": "104.19.13.194",
+      "server_port": 443,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.476537+00:00"
+    },
+    {
+      "server": "13.37.225.213",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-12T19:42:01.311684+00:00"
+    },
+    {
+      "server": "185.176.204.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.479370+00:00"
+    },
+    {
+      "server": "185.215.132.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T19:42:01.307390+00:00"
+    },
+    {
+      "server": "185.215.132.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.479356+00:00"
+    },
+    {
+      "server": "193.151.160.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.481212+00:00"
+    },
+    {
+      "server": "193.151.160.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.478324+00:00"
+    },
+    {
+      "server": "193.151.163.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.476820+00:00"
+    },
+    {
+      "server": "202.50.253.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.473514+00:00"
+    },
+    {
+      "server": "202.50.253.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T19:42:01.309710+00:00"
+    },
+    {
+      "server": "202.50.253.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T19:42:01.314065+00:00"
+    },
+    {
+      "server": "202.50.253.45",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.476713+00:00"
+    },
+    {
+      "server": "202.50.253.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.487432+00:00"
+    },
+    {
+      "server": "202.50.253.63",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T19:42:01.307648+00:00"
+    },
+    {
+      "server": "202.50.253.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.474509+00:00"
+    },
+    {
+      "server": "202.50.253.90",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.475009+00:00"
+    },
+    {
+      "server": "202.50.253.99",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.478699+00:00"
+    },
+    {
+      "server": "45.86.51.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.487003+00:00"
+    },
+    {
+      "server": "82.110.60.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.473752+00:00"
+    },
+    {
+      "server": "95.215.201.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.477062+00:00"
+    },
+    {
+      "server": "leviko-at8730.shopingggg.ir",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T19:42:01.323389+00:00"
+    },
+    {
+      "server": "leviko-us1843.shopingggg.ir",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T19:42:01.319444+00:00"
+    },
+    {
+      "server": "shieldheart.safezone.cv",
+      "server_port": 7030,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-12T20:11:46.472206+00:00"
+    }
+  ]
+}
