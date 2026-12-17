@@ -1013,6 +1013,280 @@ def _log_scale_points(
     return points * _clamp(ratio, 0.0, 1.0)
 
 
+HISTORY_DECAY_PER_CYCLE = 0.97
+HISTORY_CYCLE_SECONDS = 1800.0
+HISTORY_MAX_AGE_DAYS = 30.0
+HISTORY_MAX_EXITS = 10000
+HISTORY_MAX_ASNS = 2000
+HISTORY_ADJUSTMENT_MIN = -10.0
+HISTORY_ADJUSTMENT_MAX = 5.0
+HISTORY_VERDICTS = ("accessible", "blocked", "unknown")
+HISTORY_AUTH_STATES = ("reachable", "challenged", "blocked", "unknown")
+
+
+def _empty_history() -> dict[str, Any]:
+    return {"version": 1, "exits": {}, "asns": {}}
+
+
+def _history_number(value: Any) -> float:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = float(value)
+        if math.isfinite(number) and number > 0:
+            return number
+    return 0.0
+
+
+def _sanitize_history_entry(entry: Any) -> dict[str, Any] | None:
+    if not isinstance(entry, dict):
+        return None
+    verdicts = entry.get("verdicts") if isinstance(entry.get("verdicts"), dict) else {}
+    auth = entry.get("auth") if isinstance(entry.get("auth"), dict) else {}
+    ema = entry.get("confidence_ema")
+    return {
+        "cycles": int(_history_number(entry.get("cycles"))),
+        "verdicts": {k: round(_history_number(verdicts.get(k)), 4)
+                     for k in HISTORY_VERDICTS},
+        "auth": {k: round(_history_number(auth.get(k)), 4)
+                 for k in HISTORY_AUTH_STATES},
+        "confidence_ema": (
+            round(_clamp(float(ema), 0.0, 100.0), 2)
+            if isinstance(ema, (int, float)) and not isinstance(ema, bool)
+            and math.isfinite(float(ema)) else None
+        ),
+        "first_seen": entry.get("first_seen") if isinstance(
+            entry.get("first_seen"), str) else None,
+        "last_seen": entry.get("last_seen") if isinstance(
+            entry.get("last_seen"), str) else None,
+        "country_churn": int(_history_number(entry.get("country_churn"))),
+        "ip_churn": int(_history_number(entry.get("ip_churn"))),
+        "last_country": _normalise_country(entry.get("last_country")),
+        "last_ip_hash": entry.get("last_ip_hash") if isinstance(
+            entry.get("last_ip_hash"), str) else None,
+    }
+
+
+def _load_egress_history(path: str | None) -> dict[str, Any]:
+    history = _empty_history()
+    if not path:
+        return history
+    try:
+        doc = json.loads(Path(path).read_text())
+    except (OSError, json.JSONDecodeError):
+        return history
+    if not isinstance(doc, dict):
+        return history
+    for section in ("exits", "asns"):
+        entries = doc.get(section)
+        if not isinstance(entries, dict):
+            continue
+        for key, entry in entries.items():
+            cleaned = _sanitize_history_entry(entry)
+            if cleaned is not None and isinstance(key, str) and key:
+                history[section][key] = cleaned
+    return history
+
+
+def _history_parse_time(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _history_rate(entry: dict[str, Any] | None) -> tuple[float | None, float]:
+    if not entry:
+        return None, 0.0
+    verdicts = entry.get("verdicts") or {}
+    total = sum(_history_number(verdicts.get(k)) for k in HISTORY_VERDICTS)
+    if total <= 0:
+        return None, 0.0
+    return _history_number(verdicts.get("accessible")) / total, total
+
+
+def _history_summary(
+    history: dict[str, Any] | None, rid: str, asn: Any
+) -> dict[str, Any]:
+    exits = (history or {}).get("exits") or {}
+    asns = (history or {}).get("asns") or {}
+    exit_entry = exits.get(rid) if isinstance(exits, dict) else None
+    asn_key = str(asn) if isinstance(asn, int) and not isinstance(asn, bool) else None
+    asn_entry = asns.get(asn_key) if asn_key and isinstance(asns, dict) else None
+    exit_rate, exit_total = _history_rate(exit_entry)
+    asn_rate, asn_total = _history_rate(asn_entry)
+    summary: dict[str, Any] = {
+        "adjustment": 0.0,
+        "exit_cycles": int((exit_entry or {}).get("cycles") or 0),
+        "asn_cycles": int((asn_entry or {}).get("cycles") or 0),
+        "exit_accessible_rate": (
+            round(exit_rate, 3) if exit_rate is not None else None),
+        "asn_accessible_rate": (
+            round(asn_rate, 3) if asn_rate is not None else None),
+        "confidence_ema": (exit_entry or {}).get("confidence_ema"),
+        "auth_bad_fraction": None,
+        "country_churn": int((exit_entry or {}).get("country_churn") or 0),
+        "ip_churn": int((exit_entry or {}).get("ip_churn") or 0),
+        "last_seen": (exit_entry or {}).get("last_seen"),
+    }
+    if not exit_entry or exit_rate is None:
+        return summary
+    adjustment = min(1.0, exit_total / 8.0) * (10.0 * exit_rate - 6.0)
+    auth = exit_entry.get("auth") or {}
+    auth_total = sum(_history_number(auth.get(k)) for k in HISTORY_AUTH_STATES)
+    if auth_total > 0:
+        bad = (_history_number(auth.get("challenged"))
+               + _history_number(auth.get("blocked")))
+        bad_fraction = bad / auth_total
+        summary["auth_bad_fraction"] = round(bad_fraction, 3)
+        adjustment -= 3.0 * bad_fraction * min(1.0, auth_total / 4.0)
+    ema = exit_entry.get("confidence_ema")
+    if isinstance(ema, (int, float)) and summary["exit_cycles"] >= 3:
+        adjustment += _clamp((float(ema) - 60.0) / 40.0, -1.0, 1.0)
+    if asn_rate is not None:
+        adjustment += 0.5 * min(1.0, asn_total / 16.0) * (
+            6.0 * asn_rate - 3.6)
+    summary["adjustment"] = round(_clamp(
+        adjustment, HISTORY_ADJUSTMENT_MIN, HISTORY_ADJUSTMENT_MAX), 1)
+    return summary
+
+
+def _decay_history_entry(
+    entry: dict[str, Any], now: datetime
+) -> dict[str, Any]:
+    last_seen = _history_parse_time(entry.get("last_seen"))
+    if last_seen is None:
+        return entry
+    elapsed = max(0.0, (now - last_seen).total_seconds())
+    cycles = min(elapsed / HISTORY_CYCLE_SECONDS, 400.0)
+    factor = HISTORY_DECAY_PER_CYCLE ** cycles
+    for section in ("verdicts", "auth"):
+        counts = entry.get(section) or {}
+        entry[section] = {
+            key: round(_history_number(counts.get(key)) * factor, 4)
+            for key in counts
+        }
+    return entry
+
+
+def _prune_history(
+    history: dict[str, Any], now: datetime
+) -> dict[str, Any]:
+    cutoff = now - timedelta(days=HISTORY_MAX_AGE_DAYS)
+    for section, cap in (("exits", HISTORY_MAX_EXITS),
+                         ("asns", HISTORY_MAX_ASNS)):
+        entries = history.get(section) or {}
+        kept = {}
+        for key, entry in entries.items():
+            last_seen = _history_parse_time(entry.get("last_seen"))
+            if last_seen is not None and last_seen < cutoff:
+                continue
+            kept[key] = entry
+        if len(kept) > cap:
+            ordered = sorted(
+                kept.items(),
+                key=lambda item: item[1].get("last_seen") or "",
+                reverse=True,
+            )
+            kept = dict(ordered[:cap])
+        history[section] = kept
+    return history
+
+
+def _update_history_entry(
+    entry: dict[str, Any] | None,
+    status: str,
+    auth_status: str | None,
+    base_confidence: float | None,
+    country: str | None,
+    ip_hash: str | None,
+    now: datetime,
+) -> dict[str, Any]:
+    stamp = now.isoformat()
+    if entry is None:
+        entry = _sanitize_history_entry({"first_seen": stamp}) or {}
+    entry = _decay_history_entry(entry, now)
+    entry["cycles"] = int(entry.get("cycles") or 0) + 1
+    verdicts = entry.setdefault(
+        "verdicts", {k: 0.0 for k in HISTORY_VERDICTS})
+    if status in HISTORY_VERDICTS:
+        verdicts[status] = round(_history_number(verdicts.get(status)) + 1.0, 4)
+    auth = entry.setdefault("auth", {k: 0.0 for k in HISTORY_AUTH_STATES})
+    if auth_status in HISTORY_AUTH_STATES:
+        auth[auth_status] = round(
+            _history_number(auth.get(auth_status)) + 1.0, 4)
+    if base_confidence is not None:
+        ema = entry.get("confidence_ema")
+        entry["confidence_ema"] = round(
+            base_confidence if ema is None
+            else 0.8 * float(ema) + 0.2 * base_confidence, 2)
+    if country and entry.get("last_country") and country != entry["last_country"]:
+        entry["country_churn"] = int(entry.get("country_churn") or 0) + 1
+    if country:
+        entry["last_country"] = country
+    if ip_hash and entry.get("last_ip_hash") and ip_hash != entry["last_ip_hash"]:
+        entry["ip_churn"] = int(entry.get("ip_churn") or 0) + 1
+    if ip_hash:
+        entry["last_ip_hash"] = ip_hash
+    entry["first_seen"] = entry.get("first_seen") or stamp
+    entry["last_seen"] = stamp
+    return entry
+
+
+def _update_egress_history(
+    history: dict[str, Any] | None,
+    fresh_rows: dict[str, dict[str, Any]],
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    now = now or datetime.now(timezone.utc)
+    updated = {
+        "version": 1,
+        "exits": dict((history or {}).get("exits") or {}),
+        "asns": dict((history or {}).get("asns") or {}),
+    }
+    for rid, row in fresh_rows.items():
+        muse = row.get("muse") if isinstance(row.get("muse"), dict) else {}
+        status = muse.get("status")
+        if status not in HISTORY_VERDICTS:
+            continue
+        auth = muse.get("auth") if isinstance(muse.get("auth"), dict) else {}
+        signals = muse.get("signals") if isinstance(
+            muse.get("signals"), dict) else {}
+        history_signal = signals.get("history") if isinstance(
+            signals.get("history"), dict) else {}
+        adjustment = history_signal.get("adjustment")
+        confidence = muse.get("confidence")
+        base_confidence = None
+        if isinstance(confidence, (int, float)) and not isinstance(
+                confidence, bool):
+            base_confidence = _clamp(
+                float(confidence)
+                - (float(adjustment) if isinstance(
+                    adjustment, (int, float)) else 0.0),
+                0.0, 100.0)
+        country = _normalise_country(row.get("primary_country"))
+        last_ip = row.get("last_ip")
+        ip_hash = (
+            hashlib.sha256(str(last_ip).encode()).hexdigest()[:16]
+            if last_ip else None)
+        updated["exits"][rid] = _update_history_entry(
+            updated["exits"].get(rid), status, auth.get("status"),
+            base_confidence, country, ip_hash, now)
+        classification = row.get("classification") if isinstance(
+            row.get("classification"), dict) else {}
+        asns = classification.get("asns") or []
+        asn = asns[0] if asns else None
+        if isinstance(asn, int) and not isinstance(asn, bool):
+            updated["asns"][str(asn)] = _update_history_entry(
+                updated["asns"].get(str(asn)), status, auth.get("status"),
+                base_confidence, country, None, now)
+    updated = _prune_history(updated, now)
+    return {"generated_at": now.isoformat(), **updated}
+
+
 def _muse_confidence(row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     muse = row.get("muse") if isinstance(row.get("muse"), dict) else {}
     classification = (
@@ -1140,7 +1414,21 @@ def _muse_confidence(row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         "reachability": round(reachability, 1),
         "performance_stability": round(performance, 1),
     }
-    score = sum(components.values())
+    history_signal = prior_signals.get("history") if isinstance(
+        prior_signals.get("history"), dict) else {}
+    raw_adjustment = history_signal.get("adjustment")
+    history_adjustment = (
+        _clamp(float(raw_adjustment), HISTORY_ADJUSTMENT_MIN,
+               HISTORY_ADJUSTMENT_MAX)
+        if isinstance(raw_adjustment, (int, float))
+        and not isinstance(raw_adjustment, bool)
+        and math.isfinite(float(raw_adjustment)) else 0.0
+    )
+    if not history_signal:
+        history_signal = _history_summary(None, "", None)
+    history_signal = {**history_signal,
+                      "adjustment": round(history_adjustment, 1)}
+    score = sum(components.values()) + history_adjustment
     caps: list[str] = []
 
     def apply_cap(name: str, cap: float) -> None:
@@ -1172,6 +1460,7 @@ def _muse_confidence(row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     signals = {
         "components": components,
         "caps": caps,
+        "history": history_signal,
         "geo": geo,
         "reputation": {
             "median_fraud_score": classification.get("median_fraud_score"),
@@ -2054,6 +2343,9 @@ async def main() -> int:
             core.wait()
 
     print("Classifying configs...")
+    history = _load_egress_history(os.getenv("PREVIOUS_HISTORY"))
+    print(f"Egress history: {len(history['exits'])} exits, "
+          f"{len(history['asns'])} ASNs carried in")
     geo_by_ip: dict[str, dict[str, Any]] = {}
     try:
         geo_by_ip = _ip_api_geo_lookup([
@@ -2096,6 +2388,7 @@ async def main() -> int:
         muse_verdict = _muse_verdict(
             muse_history.get(rid, []), country_history.get(rid, [])
         )
+        classification_asns = classification.get("asns") or []
         muse_verdict["signals"] = {
             "geo": _geo_consensus(
                 country_history.get(rid, []),
@@ -2104,7 +2397,10 @@ async def main() -> int:
                     for ip in dict.fromkeys(ip_history[rid])
                 ],
                 signal_history.get(rid, {}).get("ffraud_country", []),
-            )
+            ),
+            "history": _history_summary(
+                history, rid,
+                classification_asns[0] if classification_asns else None),
         }
         health[rid] = {
             "scheme": record["scheme"],
@@ -2125,6 +2421,7 @@ async def main() -> int:
             "stale": False,
         }
 
+    fresh_rows = dict(health)
     pool_ids = {r["id"] for r in records}
     previous = None
     prev_path = os.getenv("PREVIOUS_HEALTH")
@@ -2153,6 +2450,12 @@ async def main() -> int:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "configs": health,
     }, indent=2))
+
+    history_doc = _update_egress_history(history, fresh_rows)
+    history_path = OUTPUT / "egress-history.json"
+    history_path.write_text(json.dumps(history_doc, indent=2))
+    print(f"Egress history: {len(history_doc['exits'])} exits, "
+          f"{len(history_doc['asns'])} ASNs published")
 
     prev_rejected_path = os.getenv("PREVIOUS_REJECTED")
     prev_rejected = _load_previous_rejected(prev_rejected_path)
