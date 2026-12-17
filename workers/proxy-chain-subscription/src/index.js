@@ -170,8 +170,8 @@ function friendlyExitName(country, index, proxy, healthById, entrypointNumber = 
     const fraud = Number(classification.min_fraud_score);
     const riskFromScore = Number.isFinite(fraud) ? fraud < 20 ? "low" : fraud < 50 ? "medium" : fraud < 80 ? "high" : "critical" : "";
     const risk = { low: "Low", medium: "Med", high: "High", critical: "Crit" }[riskValue || riskFromScore] || "Unrated";
-    const gemini = health.gemini && typeof health.gemini === "object" ? health.gemini : null;
-    const geminiTag = gemini?.flagged === true ? "Gemini HTTP 401/403" : gemini?.clean === true ? "Gemini HTTP 2xx/3xx" : "";
+    const muse = health.muse && typeof health.muse === "object" ? health.muse : null;
+    const museTag = muse?.status === "accessible" ? "Muse ✓" : muse?.status === "blocked" ? "Muse ✗" : "";
     const ytmusic = health.ytmusic && typeof health.ytmusic === "object" ? health.ytmusic : null;
     const ytmusicTag = ytmusic?.status === "blocked_region"
       ? "YT Music region unavailable"
@@ -186,9 +186,9 @@ function friendlyExitName(country, index, proxy, healthById, entrypointNumber = 
     const tags = [`${risk}${kind ? " " + kind : ""}`];
     if (health.stale === true)
       tags.push("Stale health");
-    if (geminiTag)
-      tags.push(geminiTag);
-    if (geminiTag && ytmusicTag)
+    if (museTag)
+      tags.push(museTag);
+    if (ytmusicTag)
       tags.push(ytmusicTag);
     const stability = health.stability || (String(classification.type || "").startsWith("dynamic") ? "Changed" : null);
     if (stability === "Changed" || String(classification.subgroup || "").startsWith("dynamic"))
@@ -1026,8 +1026,14 @@ var TOP_N = 10;
 var COUNTRY_CAP = 60;
 function topQualityVariants(countries, healthById, speedByEndpoint = null, entries = []) {
   const endpointIndex = buildEndpointIndex(healthById || {});
-  const scored = [];
-  const keepCandidate = (candidate) => {
+  // Muse access gates Best without entering qualityScore: blocked exits are
+  // excluded, accessible exits are preferred, and unknown exits are used
+  // only when no accessible candidate exists, so an inconclusive probe run
+  // never empties Best on its own. Old health rows without a muse field
+  // read as unknown.
+  const tiers = { accessible: [], unknown: [] };
+  const keepCandidate = (tier, candidate) => {
+    const scored = tiers[tier];
     let index = 0;
     // Keep equal scores in their original feed order, matching stable sort.
     while (index < scored.length && scored[index].score >= candidate.score) index += 1;
@@ -1035,25 +1041,36 @@ function topQualityVariants(countries, healthById, speedByEndpoint = null, entri
     scored.splice(index, 0, candidate);
     if (scored.length > TOP_N) scored.pop();
   };
+  const museTier = (health) => {
+    const status = health && typeof health.muse === "object" ? health.muse?.status : null;
+    return status === "accessible" ? "accessible" : status === "blocked" ? null : "unknown";
+  };
   for (const country of countries) {
     if (!Array.isArray(country.variants) && Array.isArray(country.exits)) {
       for (let index = 0; index < country.exits.length; index += 1) {
         const proxy = country.exits[index];
         const measured = speedByEndpoint ? speedByEndpoint[endpointKeyOf(proxy?.server, Number(proxy?.port ?? proxy?.server_port))] : null;
-        const score = qualityScore(resolveHealthFor({ proxy }, healthById, endpointIndex), measured);
+        const health = resolveHealthFor({ proxy }, healthById, endpointIndex);
+        const tier = museTier(health);
+        if (!tier) continue;
+        const score = qualityScore(health, measured);
         if (score >= 0)
-          keepCandidate({ country, index, score });
+          keepCandidate(tier, { country, index, score });
       }
     } else {
       for (const item of country.variants || []) {
         const proxy = item.proxy || item;
         const measured = speedByEndpoint ? speedByEndpoint[endpointKeyOf(proxy?.server, Number(proxy?.port ?? proxy?.server_port))] : null;
-        const score = qualityScore(resolveHealthFor(item, healthById, endpointIndex), measured);
+        const health = resolveHealthFor(item, healthById, endpointIndex);
+        const tier = museTier(health);
+        if (!tier) continue;
+        const score = qualityScore(health, measured);
         if (score >= 0)
-          keepCandidate({ item, score });
+          keepCandidate(tier, { item, score });
       }
     }
   }
+  const scored = tiers.accessible.length ? tiers.accessible : tiers.unknown;
   const top = [];
   for (const candidate of scored) {
     if (candidate.item) {

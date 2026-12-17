@@ -196,14 +196,15 @@ class YouTubeMusicProbeTests(unittest.TestCase):
         health = {
             "AAA111": {
                 "scheme": "VLESS", "server": "EXIT.EXAMPLE.", "server_port": "443",
-                "gemini": {"status": "clean", "clean": True, "flagged": False, "rounds": 1},
+                "muse": {"status": "accessible", "rounds": 1, "http_status": 200,
+                         "final_host": "muse.ai", "final_path": "/"},
                 "ytmusic": {"status": "ok", "rounds": 1, "http_status": 200},
             }
         }
         _attach_probe_signals(enriched, health)
-        self.assertEqual(enriched[0]["gemini"]["status"], "clean")
+        self.assertEqual(enriched[0]["muse"]["status"], "accessible")
         self.assertEqual(enriched[0]["ytmusic"]["status"], "ok")
-        self.assertEqual(enriched[1]["gemini"]["status"], "unknown")
+        self.assertEqual(enriched[1]["muse"]["status"], "unknown")
         self.assertEqual(enriched[1]["ytmusic"]["status"], "unknown")
 
 

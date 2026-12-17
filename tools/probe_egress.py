@@ -4,7 +4,7 @@ Phase 2 Probe: egress-IP stability verification
 - Reads enriched-configs.json from Phase 1
 - 1 initial round + 10 stability rounds at 30s spacing; each round asks the
   egress Worker /ip through the config (egress IP, country, ffraud
-  classification) and probes Gemini from that same exit
+  classification) and probes Muse from that same exit
 - Samples are deduped per config into unique IPs; one IP -> stable,
   multi-IP -> dynamic-country / dynamic-elite (quality-gated)
 - Rolls the previous health index forward for pool members it did not
@@ -620,19 +620,113 @@ async def _cloudflare_trace(proxy_port: int) -> dict[str, Any]:
         return {"ok": False, "error": "parse_failed"}
 
 
-# Gemini's web app gates on IP reputation, not on whether the proxy works. A
-# datacenter exit that answers /ip perfectly can still be served a CAPTCHA or a
-# 403 by gemini.google.com, which makes the node useless for anything the user
-# actually wants it for. s3diag.py already probes this for diagnostics; this is
-# the same check in the main pipeline so the answer reaches egress-health.json
-# and the worker's ranking.
-GEMINI_URL = os.getenv("GEMINI_PROBE_URL", "https://gemini.google.com/")
-YTMUSIC_PROBE_URL = os.getenv("YTMUSIC_PROBE_URL", "https://music.youtube.com/")
-YTMUSIC_MAX_BODY_BYTES = 64 * 1024
-YTMUSIC_USER_AGENT = (
+# Muse gates on IP reputation and region, not on whether the proxy works. A
+# datacenter exit that answers /ip perfectly can still be served a challenge,
+# an unavailable-region page, or a 403 by muse.ai, which makes the node
+# useless for the access the user actually wants. s3diag.py probes the same
+# target for diagnostics; this is the check in the main pipeline so the
+# answer reaches egress-health.json and the worker's naming and Best group.
+MUSE_PROBE_URL = os.getenv("MUSE_PROBE_URL", "https://muse.ai/")
+MUSE_MAX_BODY_BYTES = 64 * 1024
+PAGE_PROBE_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
+YTMUSIC_PROBE_URL = os.getenv("YTMUSIC_PROBE_URL", "https://music.youtube.com/")
+YTMUSIC_MAX_BODY_BYTES = 64 * 1024
+YTMUSIC_USER_AGENT = PAGE_PROBE_USER_AGENT
+
+# The live muse.ai page could not be observed from the development
+# environment, so these signatures are deliberately conservative: a page
+# that matches none of them is unknown, never accessible. Accessible needs a
+# Muse title/branding marker or a canonical muse.ai reference in the first
+# 64 KiB, on a muse.ai host, with no blocked marker. Recheck these against
+# a real runner sample before trusting a low accessible rate.
+MUSE_APP_SIGNATURES = (
+    re.compile(r"<title[^>]*>\s*Muse\b", re.IGNORECASE),
+    re.compile(
+        r"property=[\"']og:site_name[\"'][^>]*content=[\"']Muse[\"']",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"rel=[\"']canonical[\"'][^>]*href=[\"']https://(?:www\.)?muse\.ai(?:/[^\"']*)?[\"']",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\bMuse\b[^<]{0,80}\bpersonal (?:AI )?agent\b", re.IGNORECASE),
+)
+MUSE_BLOCKED_SIGNATURES = (
+    re.compile(r"\bcaptcha\b", re.IGNORECASE),
+    re.compile(r"verify (?:that )?you are (?:a )?human", re.IGNORECASE),
+    re.compile(r"are you a robot", re.IGNORECASE),
+    re.compile(r"challenge-platform|cf-chl|_cf_chl", re.IGNORECASE),
+    re.compile(r"<title[^>]*>\s*just a moment", re.IGNORECASE),
+    re.compile(r"\baccess denied\b", re.IGNORECASE),
+    re.compile(
+        r"(?:not available|unavailable) in your (?:country|region)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(?:country|region) is not (?:supported|available)", re.IGNORECASE
+    ),
+    re.compile(r"service is not available", re.IGNORECASE),
+)
+MUSE_BLOCKED_PATH_SIGNATURE = re.compile(
+    r"/(?:challenge|captcha|blocked|unavailable|not-available|region-unavailable)"
+    r"(?:/|$|[-_])",
+    re.IGNORECASE,
+)
+
+
+def _muse_classify(
+    *,
+    returncode: int,
+    http_status: int,
+    final_host: str,
+    final_path: str,
+    body: str,
+    body_limit_reached: bool,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "http_status": http_status or None,
+        "final_host": final_host or None,
+        "final_path": final_path or None,
+    }
+
+    # Rate limits and server failures are never access verdicts: probe volume
+    # through shared exits causes 429s, and a 5xx says nothing about this IP.
+    if http_status == 429 or 500 <= http_status <= 599:
+        return {**result, "status": "unknown", "error": "transient_http_status"}
+
+    # curl returns 63 when --max-filesize stops a larger HTML page. That is the
+    # expected bounded-read path only when exactly the cap was captured; every
+    # other curl failure remains unknown.
+    expected_body_cap = returncode == 63 and body_limit_reached
+    if returncode != 0 and not expected_body_cap:
+        return {**result, "status": "unknown", "error": f"curl_exit_{returncode}"}
+    if http_status == 0:
+        return {**result, "status": "unknown", "error": "no_status"}
+
+    if MUSE_BLOCKED_PATH_SIGNATURE.search(final_path):
+        return {**result, "status": "blocked"}
+    if http_status in (401, 403):
+        return {**result, "status": "blocked"}
+    for signature in MUSE_BLOCKED_SIGNATURES:
+        if signature.search(body):
+            return {**result, "status": "blocked"}
+
+    is_muse_host = final_host == "muse.ai" or final_host.endswith(".muse.ai")
+    if (
+        is_muse_host
+        and 200 <= http_status <= 299
+        and any(signature.search(body) for signature in MUSE_APP_SIGNATURES)
+    ):
+        return {
+            **result,
+            "status": "accessible",
+            "body_truncated": body_limit_reached,
+        }
+    return {**result, "status": "unknown", "error": "unrecognised_page"}
+
 
 # Observed 2026-11-28 through one fresh US exit and one RU feed exit whose
 # Cloudflare trace confirmed RU. Both returned HTTP 200 at music.youtube.com/;
@@ -644,61 +738,6 @@ YTMUSIC_APP_SHELL_SIGNATURE = re.compile(
 )
 YTMUSIC_REGION_UNAVAILABLE_SIGNATURES: tuple[re.Pattern[str], ...] = ()
 YTMUSIC_SORRY_PATH_SIGNATURE = re.compile(r"^/sorry(?:/|$)", re.IGNORECASE)
-
-
-async def _gemini_probe(proxy_port: int) -> dict[str, Any]:
-    """Check Gemini front-page reachability through this exit.
-
-    ``ok`` is True for 2xx/3xx, False only for reputation-style 401/403/429,
-    and None when inconclusive. This unauthenticated check does not prove that
-    a user's Gemini account/session can use Gemini. Discard the page body; only
-    the status is needed and retaining it wastes bandwidth and memory.
-    """
-    config_lines = [
-        f'proxy = "socks5h://127.0.0.1:{proxy_port}"',
-        f'url = "{GEMINI_URL}"',
-        "silent",
-        "show-error",
-        'output = "/dev/null"',
-        "connect-timeout = 5",
-        "max-time = 15",
-    ]
-    process = await asyncio.create_subprocess_exec(
-        "curl", "--config", "-",
-        "--write-out", "\\n%{http_code}",
-        stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    stdout, _ = await process.communicate(("\n".join(config_lines) + "\n").encode())
-
-    if process.returncode != 0:
-        return {"ok": None, "error": f"curl_exit_{process.returncode}"}
-
-    try:
-        text = stdout.decode(errors="replace").strip()
-        _, _, code = text.rpartition("\n")
-        status = int(code.strip()) if code.strip().isdigit() else 0
-    except Exception:
-        return {"ok": None, "error": "parse_failed"}
-
-    if status == 0:
-        return {"ok": None, "error": "no_status"}
-    # Only explicit reputation-style responses count as flagged. Server errors
-    # and unexpected statuses are inconclusive, not evidence against the exit.
-    if status in (401, 403):
-        return {"ok": False, "flagged": True, "http_status": status}
-    if status == 429:
-        # A rate limit can be caused by probe volume/shared exits; it is not
-        # sufficient evidence that Google has reputation-blocked this IP.
-        return {"ok": None, "flagged": None, "http_status": status, "error": "rate_limited"}
-    if status >= 400:
-        return {"ok": None, "flagged": None, "http_status": status}
-    return {
-        "ok": True,
-        "flagged": False,
-        "http_status": status,
-    }
 
 
 def _curl_config_quote(value: str) -> str:
@@ -761,37 +800,43 @@ def _ytmusic_classify(
     return {**result, "status": "unknown", "error": "unrecognised_page"}
 
 
-async def _ytmusic_probe(proxy_port: int) -> dict[str, Any]:
-    """Read a bounded YouTube Music page through the config's SOCKS exit.
+async def _bounded_page_probe(
+    proxy_port: int,
+    probe_url: str,
+    marker_name: str,
+    classify: Any,
+    max_body_bytes: int,
+) -> dict[str, Any]:
+    """Read a bounded page through the config's SOCKS exit.
 
     The body stays in memory, is capped at 64 KiB, and is never returned or
     logged. Only the final host/path and HTTP status leave this function.
     """
     try:
-        requested = urllib.parse.urlsplit(YTMUSIC_PROBE_URL)
+        requested = urllib.parse.urlsplit(probe_url)
     except ValueError:
         return {"status": "unknown", "error": "invalid_probe_url"}
     if (
         requested.scheme.lower() != "https"
         or not requested.hostname
-        or any(ord(ch) < 32 for ch in YTMUSIC_PROBE_URL)
+        or any(ord(ch) < 32 for ch in probe_url)
     ):
         return {"status": "unknown", "error": "invalid_probe_url"}
 
     config_lines = [
         f'proxy = {_curl_config_quote(f"socks5h://127.0.0.1:{proxy_port}")}',
-        f'url = {_curl_config_quote(YTMUSIC_PROBE_URL)}',
-        f'user-agent = {_curl_config_quote(YTMUSIC_USER_AGENT)}',
+        f'url = {_curl_config_quote(probe_url)}',
+        f'user-agent = {_curl_config_quote(PAGE_PROBE_USER_AGENT)}',
     ]
     command = [
         "curl", "--config", "-",
         "--location", "--max-redirs", "5",
-        "--range", f"0-{YTMUSIC_MAX_BODY_BYTES - 1}",
-        "--max-filesize", str(YTMUSIC_MAX_BODY_BYTES),
+        "--range", f"0-{max_body_bytes - 1}",
+        "--max-filesize", str(max_body_bytes),
         "--connect-timeout", "5", "--max-time", "20",
         "--silent", "--show-error",
         "--write-out",
-        "%{stderr}\\n__YTMUSIC_META__%{url_effective}\\t%{http_code}",
+        f"%{{stderr}}\\n__{marker_name}_META__%{{url_effective}}\\t%{{http_code}}",
     ]
     try:
         process = await asyncio.create_subprocess_exec(
@@ -799,11 +844,13 @@ async def _ytmusic_probe(proxy_port: int) -> dict[str, Any]:
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
-            limit=YTMUSIC_MAX_BODY_BYTES,
+            limit=max_body_bytes,
         )
         body, limit_reached, stderr = await asyncio.wait_for(
             _read_curl_body_bounded(
-                process, ("\n".join(config_lines) + "\n").encode()
+                process,
+                ("\n".join(config_lines) + "\n").encode(),
+                max_body_bytes,
             ),
             timeout=25,
         )
@@ -821,7 +868,7 @@ async def _ytmusic_probe(proxy_port: int) -> dict[str, Any]:
     # Curl writes the effective URL only to its captured stderr stream. Parse
     # it in memory, then discard its query and fragment before any field can be
     # published; curl's error text is never copied to logs or output.
-    marker = b"__YTMUSIC_META__"
+    marker = f"__{marker_name}_META__".encode()
     marker_at = stderr.rfind(marker)
     if marker_at < 0:
         return {"status": "unknown", "error": f"curl_exit_{process.returncode}"}
@@ -837,7 +884,7 @@ async def _ytmusic_probe(proxy_port: int) -> dict[str, Any]:
     except ValueError:
         return {"status": "unknown", "error": "invalid_curl_metadata"}
 
-    return _ytmusic_classify(
+    return classify(
         returncode=process.returncode,
         http_status=http_status,
         final_host=final_host,
@@ -847,8 +894,29 @@ async def _ytmusic_probe(proxy_port: int) -> dict[str, Any]:
     )
 
 
+async def _ytmusic_probe(proxy_port: int) -> dict[str, Any]:
+    return await _bounded_page_probe(
+        proxy_port, YTMUSIC_PROBE_URL, "YTMUSIC", _ytmusic_classify,
+        YTMUSIC_MAX_BODY_BYTES,
+    )
+
+
+async def _muse_probe(proxy_port: int) -> dict[str, Any]:
+    """Check whether muse.ai opens through this exit.
+
+    The verdict is accessible, blocked, or unknown; unknown is never
+    credited as accessible. This unauthenticated check proves the front door
+    opened from this exit, not that a signed-in Muse session will work.
+    """
+    return await _bounded_page_probe(
+        proxy_port, MUSE_PROBE_URL, "MUSE", _muse_classify, MUSE_MAX_BODY_BYTES
+    )
+
+
 async def _read_curl_body_bounded(
-    process: asyncio.subprocess.Process, stdin_data: bytes
+    process: asyncio.subprocess.Process,
+    stdin_data: bytes,
+    max_body_bytes: int = YTMUSIC_MAX_BODY_BYTES,
 ) -> tuple[bytes, bool, bytes]:
     """Send curl config and retain at most the configured body prefix."""
     stderr_task = asyncio.create_task(process.stderr.read())
@@ -859,13 +927,13 @@ async def _read_curl_body_bounded(
         await process.stdin.drain()
         process.stdin.close()
 
-        while len(body) < YTMUSIC_MAX_BODY_BYTES:
-            chunk = await process.stdout.read(YTMUSIC_MAX_BODY_BYTES - len(body))
+        while len(body) < max_body_bytes:
+            chunk = await process.stdout.read(max_body_bytes - len(body))
             if not chunk:
                 break
             body.extend(chunk)
 
-        if len(body) == YTMUSIC_MAX_BODY_BYTES:
+        if len(body) == max_body_bytes:
             limit_reached = True
             # Curl's max-filesize normally exits with code 63 here. Do not
             # drain a possible remainder; if an older curl keeps streaming an
@@ -891,7 +959,7 @@ async def _speed_test(
     token: str,
     semaphore: asyncio.Semaphore,
     *,
-    probe_gemini: bool = True,
+    probe_muse: bool = True,
     probe_ytmusic: bool = True,
 ) -> dict[str, Any]:
     """Ask the Worker which IP this config egresses from.
@@ -956,17 +1024,17 @@ async def _speed_test(
     # too quickly to satisfy MIN_DOWNLOAD_MB_S.
     ok = bool(result.get("ip"))
 
-    # Ask Gemini at most once per config per full run. The final speed pass
+    # Ask Muse at most once per config per full run. The final speed pass
     # skips it for configs that answered in the initial pass; if the initial
     # pass failed, the final pass gets the one attempt. This is only a
-    # reachability signal, not a logged-in usability check.
-    gemini: dict[str, Any] = {}
-    if ok and probe_gemini:
+    # front-door access signal, not a logged-in usability check.
+    muse: dict[str, Any] = {"status": "unknown", "error": "not_probed"}
+    if ok and probe_muse:
         try:
-            gemini = await _gemini_probe(record["port"])
-        except Exception as exc:  # a failed reputation check must not drop a
-            # working config; it just leaves the flag unknown.
-            gemini = {"ok": None, "error": f"probe_exception_{type(exc).__name__}"}
+            muse = await _muse_probe(record["port"])
+        except Exception as exc:  # a failed access check must not drop a
+            # working config; it just leaves the verdict unknown.
+            muse = {"status": "unknown", "error": f"probe_exception_{type(exc).__name__}"}
 
     ytmusic: dict[str, Any] = {"status": "unknown", "error": "not_probed"}
     if ok and probe_ytmusic:
@@ -1003,13 +1071,10 @@ async def _speed_test(
             download_mb_s is not None
             and download_mb_s >= MIN_DOWNLOAD_MB_S
         ),
-        # Gemini reputation, probed through this config's own exit. None means
-        # we never managed to check (the probe timed out or the run was cut
-        # short) and must stay None: the worker treats a missing flag as
-        # "unknown", not as "clean", so an unchecked node is never credited.
-        "gemini": gemini.get("ok") if isinstance(gemini, dict) else None,
-        "gemini_flagged": gemini.get("flagged") if isinstance(gemini, dict) else None,
-        "gemini_http_status": gemini.get("http_status") if isinstance(gemini, dict) else None,
+        # Muse access, probed through this config's own exit. The status is
+        # accessible, blocked, or unknown; unknown means we never got an
+        # answer we can act on and must never be credited as accessible.
+        "muse": muse,
         "ytmusic": ytmusic,
     }
 
@@ -1025,24 +1090,63 @@ async def _run_stability_check(records: list[dict[str, Any]]) -> list[dict[str, 
     return await asyncio.gather(*[check_one(r) for r in records])
 
 
-def _gemini_verdict(history: list[bool | None]) -> dict[str, Any]:
-    """Reduce the one per-run Gemini probe to one honest answer.
+def _muse_verdict(history: list[dict[str, Any] | None]) -> dict[str, Any]:
+    """Reduce Muse probe samples to one honest answer.
 
     Three outcomes, kept distinct on purpose:
-      clean    - the probe served us
-      flagged  - the probe came back 401/403, an explicit access rejection
-      unknown  - we never got an answer we can act on
+      accessible - muse.ai served its app/landing page from this exit
+      blocked    - an explicit rejection, challenge, or unavailable page
+      unknown    - we never got an answer we can act on
 
-    It accepts a list to fit the existing health aggregation flow, but current
-    runs append at most one result for this signal.
+    Blocked wins over accessible when samples disagree: the user who meets
+    the block has lost the node, so averaging it away would hide the only
+    thing worth knowing. Unknown samples never dilute a real verdict and
+    never count as accessible.
     """
-    known = [v for v in history if v is not None]
-    if not known:
-        return {"status": "unknown", "clean": None, "flagged": None, "rounds": 0}
-    flagged = [v for v in known if v is False]
-    if flagged:
-        return {"status": "flagged", "clean": False, "flagged": True, "rounds": len(known)}
-    return {"status": "clean", "clean": True, "flagged": False, "rounds": len(known)}
+    samples = [
+        sample for sample in history
+        if isinstance(sample, dict) and sample.get("error") != "not_probed"
+    ]
+    statuses = [
+        sample.get("status")
+        for sample in samples
+        if sample.get("status") in {"accessible", "blocked"}
+    ]
+    if "blocked" in statuses:
+        status = "blocked"
+    elif "accessible" in statuses:
+        status = "accessible"
+    else:
+        status = "unknown"
+    latest = samples[-1] if samples else {}
+    return {
+        "status": status,
+        "rounds": len(statuses),
+        "http_status": latest.get("http_status"),
+        "final_host": latest.get("final_host"),
+        "final_path": latest.get("final_path"),
+    }
+
+
+def _muse_summary(row: dict[str, Any] | None) -> dict[str, Any]:
+    """Read a health row's Muse summary, tolerating pre-Muse rows.
+
+    Rows published before this signal existed carry no muse field (or a
+    malformed one); they read as unknown with zero rounds rather than
+    crashing the union or being credited with access nobody measured.
+    """
+    muse = row.get("muse") if isinstance(row, dict) else None
+    if not isinstance(muse, dict) or muse.get("status") not in {
+        "accessible", "blocked", "unknown"
+    }:
+        return _muse_verdict([])
+    return {
+        "status": muse["status"],
+        "rounds": muse.get("rounds") if isinstance(muse.get("rounds"), int) else 0,
+        "http_status": muse.get("http_status"),
+        "final_host": muse.get("final_host"),
+        "final_path": muse.get("final_path"),
+    }
 
 
 def _ytmusic_verdict(history: list[dict[str, Any] | None]) -> dict[str, Any]:
@@ -1095,7 +1199,7 @@ def _endpoint_identity(row: dict[str, Any]) -> tuple[str, str, int] | None:
 def _attach_probe_signals(
     enriched: list[dict[str, Any]], health: dict[str, dict[str, Any]]
 ) -> None:
-    """Copy per-exit Gemini and YT Music summaries into enriched configs."""
+    """Copy per-exit Muse and YT Music summaries into enriched configs."""
     by_endpoint: dict[tuple[str, str, int], dict[str, Any]] = {}
     for row in health.values():
         endpoint = _endpoint_identity(row)
@@ -1105,10 +1209,8 @@ def _attach_probe_signals(
     for row in enriched:
         endpoint = _endpoint_identity(row)
         measured = by_endpoint.get(endpoint) if endpoint else None
-        row["gemini"] = (
-            dict(measured.get("gemini") or _gemini_verdict([]))
-            if measured else _gemini_verdict([])
-        )
+        row.pop("gemini", None)
+        row["muse"] = _muse_summary(measured)
         row["ytmusic"] = (
             dict(measured.get("ytmusic") or _ytmusic_verdict([]))
             if measured else _ytmusic_verdict([])
@@ -1313,6 +1415,11 @@ def merge_previous_health(
         if updated < cutoff:
             continue
         carried_row = dict(row)
+        # Rows from before the Muse signal carry a gemini field instead;
+        # drop it and read Muse as unknown rather than republishing a
+        # verdict nobody measured.
+        carried_row.pop("gemini", None)
+        carried_row["muse"] = _muse_summary(carried_row)
         carried_row["stale"] = True
         merged[rid] = carried_row
         carried += 1
@@ -1493,9 +1600,9 @@ async def main() -> int:
         fraud_history = {r["id"]: [] for r in records}
         country_history = {r["id"]: [] for r in records}
         hosting_history = {r["id"]: [] for r in records}
-        # Retain the Gemini answer in the same aggregation shape as the other
+        # Retain the Muse answer in the same aggregation shape as the other
         # observations. Current runs probe each config at most once.
-        gemini_history = {r["id"]: [] for r in records}
+        muse_history = {r["id"]: [] for r in records}
         # YouTube Music is also probed only once per config per full run.
         ytmusic_history = {r["id"]: [] for r in records}
 
@@ -1508,7 +1615,7 @@ async def main() -> int:
                 fraud_history[rid].append(r.get("fraud_score"))
                 country_history[rid].append(r.get("country"))
                 hosting_history[rid].append(r.get("hosting"))
-                gemini_history[rid].append(r.get("gemini"))
+                muse_history[rid].append(r.get("muse"))
                 ytmusic_history[rid].append(r.get("ytmusic"))
 
         print(f"Running {STABILITY_INTERVALS} stability checks at {STABILITY_INTERVAL_SECONDS}s intervals...")
@@ -1570,7 +1677,7 @@ async def main() -> int:
                 worker_url,
                 worker_token,
                 semaphore,
-                probe_gemini=not first_by_id.get(record["id"], {}).get("ok", False),
+                probe_muse=not first_by_id.get(record["id"], {}).get("ok", False),
                 probe_ytmusic=not first_by_id.get(record["id"], {}).get("ok", False),
             )
             for record, _ in live
@@ -1588,7 +1695,7 @@ async def main() -> int:
                 fraud_history[rid].append(r.get("fraud_score"))
                 country_history[rid].append(r.get("country"))
                 hosting_history[rid].append(r.get("hosting"))
-                gemini_history[rid].append(r.get("gemini"))
+                muse_history[rid].append(r.get("muse"))
                 ytmusic_history[rid].append(r.get("ytmusic"))
 
     finally:
@@ -1659,11 +1766,11 @@ async def main() -> int:
             # membership. It is kept here only for a human opening the health
             # index to see "roughly how fast did the IP check feel".
             "download_mb_s": round(avg_speed, 3),
-            # Gemini reputation, aggregated over every round this config was
-            # probed. status is "clean" | "flagged" | "unknown" -- three
-            # distinct answers, because "we could not check" must never be
-            # rendered as "clean" downstream.
-            "gemini": _gemini_verdict(gemini_history.get(rid, [])),
+            # Muse access, aggregated over every round this config was
+            # probed. status is "accessible" | "blocked" | "unknown" --
+            # three distinct answers, because "we could not check" must
+            # never be rendered as accessible downstream.
+            "muse": _muse_verdict(muse_history.get(rid, [])),
             # The YT Music page did not distinguish the sampled US and RU exits.
             # `ok` therefore reports app-shell reachability only; it is not a
             # region-availability or account/Premium verdict.
@@ -1715,7 +1822,7 @@ async def main() -> int:
         print(f"IP changed since last run: {changed} configs")
 
     # Keep the public enriched file alongside the health index so consumers of
-    # either document see the same Gemini and YT Music reachability summaries.
+    # either document see the same Muse and YT Music reachability summaries.
     _attach_probe_signals(enriched, health)
     ENRICHED_PATH.write_text(json.dumps(enriched_data, indent=2) + "\n")
 

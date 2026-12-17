@@ -105,13 +105,19 @@ response is marked private because entrypoint links can contain credentials.
 Other headers report pipeline state: `x-health-index` (`fresh` / `aged`),
 `x-health-join`, `x-health-age`, and `x-ech-mode`.
 
-The `Gemini HTTP 2xx/3xx` label means only that an unauthenticated request to
-the Gemini front page returned that status class from the pipeline runner. It
-does not prove that Gemini will work with a subscriber's Google account, client
-session, or network. HTTP 401/403 are shown separately and do not affect proxy
-ranking. HTTP 429 is treated as rate-limited and unknown because probe volume
-or shared exits can cause it; transport failures and server errors are also
-unknown rather than evidence of an IP block.
+The `Muse ✓` label means an unauthenticated request to muse.ai from the
+pipeline runner, through that exit, landed on a muse.ai page carrying the
+Muse app/landing signature. `Muse ✗` means Muse explicitly refused the
+exit: a 401/403, a challenge page, or an unavailable-region page. No label
+means the probe was inconclusive. The check proves the front door opened
+from that exit; it does not prove Muse will work with a subscriber's
+account, client session, or network. HTTP 429 is treated as rate-limited and
+unknown because probe volume or shared exits can cause it; transport
+failures, server errors, and unrecognised pages are also unknown rather
+than evidence of an IP block. Set `MUSE_PROBE_URL` to override the probe
+URL; the default is `https://muse.ai/`. Blocked exits are excluded from
+the automatic `Best` group, accessible exits are preferred there, and
+unknown exits fill it only when no accessible candidate exists.
 
 Health rows carried from an earlier probe remain available for manual selection
 for at most 24 hours. They are labeled `Stale health` and are excluded from the

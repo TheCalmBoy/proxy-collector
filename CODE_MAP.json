@@ -129,7 +129,7 @@
     "files": [
       "tests/test_ab_translation_fixes.py", "tests/test_base64_feed.py", "tests/test_classify.py",
       "tests/test_code_map.py", "tests/test_country_consistency.py", "tests/test_dns_cache.py",
-      "tests/test_dns_prewarm.py", "tests/test_endpoint_safety.py", "tests/test_gemini_verdict.py",
+      "tests/test_dns_prewarm.py", "tests/test_endpoint_safety.py", "tests/test_muse_verdict.py",
       "tests/test_health_speed_verdict.py", "tests/test_https_gate_stability.py", "tests/test_per_source_survival.py",
       "tests/test_probe_egress.py", "tests/test_probe_egress_retry.py", "tests/test_probe_health_union.py",
       "tests/test_probe_inbound_ports.py", "tests/test_publish_step.py", "tests/test_rejected_endpoints.py",
