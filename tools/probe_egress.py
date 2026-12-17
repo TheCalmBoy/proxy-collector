@@ -290,7 +290,7 @@ async def _cloudflare_trace(proxy_port: int) -> dict[str, Any]:
 
 
 MUSE_PROBE_URL = os.getenv("MUSE_PROBE_URL", "https://muse.ai/")
-MUSE_AUTH_PROBE_URL = os.getenv("MUSE_AUTH_PROBE_URL", "https://auth.muse.ai/")
+MUSE_AUTH_PROBE_URL = os.getenv("MUSE_AUTH_PROBE_URL", "https://muse.ai/login")
 MUSE_MAX_BODY_BYTES = 64 * 1024
 PAGE_PROBE_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -638,10 +638,16 @@ def _auth_classify(
         if signature.search(body):
             status = "challenged" if reason == "challenge" else "blocked"
             return {**result, "status": status, "reason": reason}
-    if http_status in (401, 403):
-        return {**result, "status": "blocked", "reason": f"http_{http_status}"}
     host = final_host.lower()
     reachable_host = host in AUTH_REACHABLE_HOSTS or host.endswith(".muse.ai")
+    if (
+        reachable_host
+        and http_status == 401
+        and "authentication required" in body.lower()
+    ):
+        return {**result, "status": "reachable", "reason": "auth_required"}
+    if http_status in (401, 403):
+        return {**result, "status": "blocked", "reason": f"http_{http_status}"}
     if (
         reachable_host
         and 200 <= http_status <= 399
@@ -659,6 +665,8 @@ def _auth_classify(
             "status": "reachable",
             "reason": "auth_edge_error_page",
         }
+    if reachable_host and http_status == 404:
+        return {**result, "status": "reachable", "reason": "auth_edge_not_found"}
     return {**result, "status": "unknown", "reason": "unrecognised_page"}
 
 
@@ -1435,6 +1443,8 @@ def _muse_confidence(row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     reachability = {"accessible": 12.0, "unknown": 4.0}.get(status, 0.0)
     if auth.get("reason") == "not_probed_muse_not_accessible":
         reachability += 0.0
+    elif auth.get("reason") == "auth_edge_not_found":
+        reachability += 6.0
     else:
         reachability += {
             "reachable": 8.0,
