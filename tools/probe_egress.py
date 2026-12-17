@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import os
 import random
 import re
@@ -12,6 +13,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -288,6 +290,7 @@ async def _cloudflare_trace(proxy_port: int) -> dict[str, Any]:
 
 
 MUSE_PROBE_URL = os.getenv("MUSE_PROBE_URL", "https://muse.ai/")
+MUSE_AUTH_PROBE_URL = os.getenv("MUSE_AUTH_PROBE_URL", "https://auth.meta.com/")
 MUSE_MAX_BODY_BYTES = 64 * 1024
 PAGE_PROBE_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -451,6 +454,59 @@ MUSE_BLOCKED_PATH_SIGNATURE = re.compile(
 )
 
 
+_EMBEDDED_COUNTRY_PATTERNS = (
+    re.compile(
+        r"[\"'](?:countryCode|country_code|country)[\"']\s*[:=]\s*[\"']([A-Za-z]{2})[\"']"
+    ),
+    re.compile(r"\bcountryCode=([A-Za-z]{2})\b"),
+)
+_EMBEDDED_LOCALE_PATTERNS = (
+    re.compile(
+        r"[\"'](?:locale|languageCode|language_code)[\"']\s*[:=]\s*"
+        r"[\"']([A-Za-z]{2}(?:[-_][A-Za-z]{2})?)[\"']"
+    ),
+    re.compile(r"<html[^>]*\blang=[\"']([A-Za-z]{2}(?:[-_][A-Za-z]{2})?)[\"']", re.IGNORECASE),
+)
+
+
+def _embedded_locale_tokens(body: str) -> dict[str, Any]:
+    country = None
+    for pattern in _EMBEDDED_COUNTRY_PATTERNS:
+        match = pattern.search(body)
+        if match:
+            country = _normalise_country(match.group(1))
+            if country:
+                break
+    locale = None
+    for pattern in _EMBEDDED_LOCALE_PATTERNS:
+        match = pattern.search(body)
+        if match:
+            locale = match.group(1).replace("_", "-")
+            break
+    if country is None and locale and "-" in locale:
+        country = _normalise_country(locale.rsplit("-", 1)[-1])
+    return {"embedded_country": country, "embedded_locale": locale}
+
+
+def _page_meta(body_bytes: bytes, timing: dict[str, Any] | None) -> dict[str, Any]:
+    timing = timing or {}
+    return {
+        "body_bytes": len(body_bytes),
+        "fingerprint": hashlib.sha256(body_bytes).hexdigest()[:16],
+        "ttfb_ms": timing.get("ttfb_ms"),
+        "total_ms": timing.get("total_ms"),
+        "timing_ms": {
+            key: timing.get(key)
+            for key in (
+                "namelookup_ms", "connect_ms", "appconnect_ms",
+                "ttfb_ms", "total_ms",
+            )
+        },
+        "size_download": timing.get("size_download"),
+        **_embedded_locale_tokens(body_bytes.decode("utf-8", "replace")),
+    }
+
+
 def _muse_classify(
     *,
     returncode: int,
@@ -459,11 +515,13 @@ def _muse_classify(
     final_path: str,
     body: str,
     body_limit_reached: bool,
+    page_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     result: dict[str, Any] = {
         "http_status": http_status or None,
         "final_host": final_host or None,
         "final_path": final_path or None,
+        **(page_meta or {}),
     }
 
     if http_status == 429 or 500 <= http_status <= 599:
@@ -525,6 +583,60 @@ def _muse_classify(
     }
 
 
+AUTH_REACHABLE_HOST_SUFFIXES = (
+    "auth.meta.com",
+    "meta.com",
+    "facebook.com",
+    "instagram.com",
+    "accountscenter.meta.com",
+)
+
+
+def _auth_classify(
+    *,
+    returncode: int,
+    http_status: int,
+    final_host: str,
+    final_path: str,
+    body: str,
+    body_limit_reached: bool,
+    page_meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "http_status": http_status or None,
+        "final_host": final_host or None,
+        "final_path": final_path or None,
+        "ttfb_ms": (page_meta or {}).get("ttfb_ms"),
+        "total_ms": (page_meta or {}).get("total_ms"),
+    }
+    if http_status == 429 or 500 <= http_status <= 599:
+        return {**result, "status": "unknown", "reason": "transient_http_status"}
+    expected_body_cap = returncode == 63 and body_limit_reached
+    if returncode != 0 and not expected_body_cap:
+        return {**result, "status": "unknown", "reason": f"curl_exit_{returncode}"}
+    if http_status == 0:
+        return {**result, "status": "unknown", "reason": "no_status"}
+    if MUSE_BLOCKED_PATH_SIGNATURE.search(final_path):
+        lowered_path = final_path.lower()
+        if "challenge" in lowered_path or "captcha" in lowered_path:
+            return {**result, "status": "challenged", "reason": "challenge"}
+        return {**result, "status": "blocked", "reason": "access_denied"}
+    for reason, signature in MUSE_BLOCKED_SIGNATURES:
+        if signature.search(body):
+            status = "challenged" if reason == "challenge" else "blocked"
+            return {**result, "status": status, "reason": reason}
+    if http_status in (401, 403):
+        return {**result, "status": "blocked", "reason": f"http_{http_status}"}
+    host = final_host.lower()
+    reachable_host = any(
+        host == suffix or host.endswith("." + suffix)
+        for suffix in AUTH_REACHABLE_HOST_SUFFIXES
+    )
+    if reachable_host and 200 <= http_status <= 399:
+        return {**result, "status": "reachable", "reason": "reachable"}
+    return {**result, "status": "unknown", "reason": "unrecognised_page"}
+
+
 YTMUSIC_APP_SHELL_SIGNATURE = re.compile(
     r"[\"']contentRegion[\"']\s*:\s*[\"'][A-Z]{2}[\"']"
 )
@@ -546,6 +658,7 @@ def _ytmusic_classify(
     final_path: str,
     body: str,
     body_limit_reached: bool,
+    page_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     result: dict[str, Any] = {
         "http_status": http_status or None,
@@ -617,7 +730,9 @@ async def _bounded_page_probe(
         "--connect-timeout", "5", "--max-time", "20",
         "--silent", "--show-error",
         "--write-out",
-        f"%{{stderr}}\\n__{marker_name}_META__%{{url_effective}}\\t%{{http_code}}",
+        f"%{{stderr}}\\n__{marker_name}_META__%{{url_effective}}\\t%{{http_code}}"
+        "\\t%{time_namelookup}\\t%{time_connect}\\t%{time_appconnect}"
+        "\\t%{time_starttransfer}\\t%{time_total}\\t%{size_download}",
     ]
     try:
         process = await asyncio.create_subprocess_exec(
@@ -651,9 +766,26 @@ async def _bounded_page_probe(
     if marker_at < 0:
         return {"status": "unknown", "error": f"curl_exit_{process.returncode}"}
     metadata = stderr[marker_at + len(marker):].decode("utf-8", "replace").strip()
-    raw_url, separator, raw_status = metadata.partition("\t")
-    if not separator:
+    fields = metadata.split("\t")
+    if len(fields) < 2:
         return {"status": "unknown", "error": "invalid_curl_metadata"}
+    raw_url, raw_status = fields[0], fields[1]
+    timing: dict[str, Any] = {}
+    timing_keys = (
+        "namelookup_ms", "connect_ms", "appconnect_ms", "ttfb_ms", "total_ms",
+    )
+    for key, raw in zip(timing_keys, fields[2:7]):
+        try:
+            seconds = float(raw)
+        except ValueError:
+            continue
+        if seconds >= 0:
+            timing[key] = round(seconds * 1000, 1)
+    if len(fields) > 7:
+        try:
+            timing["size_download"] = int(float(fields[7]))
+        except ValueError:
+            pass
     try:
         final = urllib.parse.urlsplit(raw_url.strip())
         final_host = (final.hostname or "").lower()
@@ -669,6 +801,7 @@ async def _bounded_page_probe(
         final_path=final_path[:512],
         body=body.decode("utf-8", "replace"),
         body_limit_reached=limit_reached,
+        page_meta=_page_meta(body, timing),
     )
 
 
@@ -679,10 +812,34 @@ async def _ytmusic_probe(proxy_port: int) -> dict[str, Any]:
     )
 
 
-async def _muse_probe(proxy_port: int) -> dict[str, Any]:
+async def _auth_probe(proxy_port: int) -> dict[str, Any]:
     return await _bounded_page_probe(
-        proxy_port, MUSE_PROBE_URL, "MUSE", _muse_classify, MUSE_MAX_BODY_BYTES
+        proxy_port, MUSE_AUTH_PROBE_URL, "AUTH", _auth_classify,
+        MUSE_MAX_BODY_BYTES,
     )
+
+
+async def _muse_probe(proxy_port: int) -> dict[str, Any]:
+    sample, auth = await asyncio.gather(
+        _bounded_page_probe(
+            proxy_port, MUSE_PROBE_URL, "MUSE", _muse_classify,
+            MUSE_MAX_BODY_BYTES,
+        ),
+        _auth_probe(proxy_port),
+        return_exceptions=True,
+    )
+    if isinstance(sample, BaseException):
+        raise sample
+    if isinstance(auth, BaseException):
+        auth = {
+            "status": "unknown",
+            "reason": f"probe_exception_{type(auth).__name__}",
+            "http_status": None,
+            "final_host": None,
+            "final_path": None,
+        }
+    sample["auth"] = auth
+    return sample
 
 
 async def _read_curl_body_bounded(
@@ -795,19 +952,31 @@ async def _speed_test(
         except Exception as exc:
             ytmusic = {"status": "unknown", "error": f"probe_exception_{type(exc).__name__}"}
 
+    cloudflare = result.get("cloudflare") or {}
+    ffraud = result.get("ffraud") or {}
+    ffraud_country = None
+    for key in ("country_code", "countryCode", "country"):
+        ffraud_country = _normalise_country(ffraud.get(key))
+        if ffraud_country:
+            break
     return {
         "ok": ok,
         "id": record["id"],
         "ip": result.get("ip"),
-        "country": (result.get("cloudflare") or {}).get("country"),
-        "colo": (result.get("cloudflare") or {}).get("colo"),
-        "fraud_score": (result.get("ffraud") or {}).get("fraud_score"),
-        "risk": (result.get("ffraud") or {}).get("risk"),
-        "proxy": (result.get("ffraud") or {}).get("proxy"),
-        "vpn": (result.get("ffraud") or {}).get("vpn"),
-        "tor": (result.get("ffraud") or {}).get("tor"),
-        "hosting": (result.get("ffraud") or {}).get("hosting"),
-        "connection_type": (result.get("ffraud") or {}).get("connection_type"),
+        "country": cloudflare.get("country"),
+        "colo": cloudflare.get("colo"),
+        "asn": cloudflare.get("asn"),
+        "as_organization": cloudflare.get("asOrganization"),
+        "timezone": cloudflare.get("timezone"),
+        "continent": cloudflare.get("continent"),
+        "fraud_score": ffraud.get("fraud_score"),
+        "risk": ffraud.get("risk"),
+        "proxy": ffraud.get("proxy"),
+        "vpn": ffraud.get("vpn"),
+        "tor": ffraud.get("tor"),
+        "hosting": ffraud.get("hosting"),
+        "connection_type": ffraud.get("connection_type"),
+        "ffraud_country": ffraud_country,
         "latency_ms": latency_ms,
         "download_mb_s": download_mb_s,
         "speed_ok": (
@@ -827,6 +996,249 @@ async def _run_stability_check(records: list[dict[str, Any]]) -> list[dict[str, 
             return await _cloudflare_trace(record["port"])
 
     return await asyncio.gather(*[check_one(r) for r in records])
+
+
+def _clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def _log_scale_points(
+    value: Any, best: float, worst: float, points: float, missing: float
+) -> float:
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+        return missing
+    ratio = (math.log10(worst) - math.log10(max(float(value), 1.0))) / (
+        math.log10(worst) - math.log10(best)
+    )
+    return points * _clamp(ratio, 0.0, 1.0)
+
+
+def _muse_confidence(row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    muse = row.get("muse") if isinstance(row.get("muse"), dict) else {}
+    classification = (
+        row.get("classification")
+        if isinstance(row.get("classification"), dict) else {}
+    )
+    status = muse.get("status")
+    reason = muse.get("reason")
+    prior_signals = muse.get("signals") if isinstance(muse.get("signals"), dict) else {}
+    geo = prior_signals.get("geo") if isinstance(prior_signals.get("geo"), dict) else {}
+    if not geo:
+        geo = _geo_consensus(
+            _muse_country_evidence(row),
+            [],
+            classification.get("ffraud_countries") or [],
+        )
+    evidence = _muse_country_evidence(row)
+    supported = _muse_supported_countries()
+    all_supported = bool(evidence) and all(
+        code in supported for code in evidence
+    )
+    any_unsupported = any(code not in supported for code in evidence)
+    consensus = geo.get("consensus")
+
+    if status == "accessible":
+        eligibility = 25.0
+        eligibility += {"agree": 10.0, "single_source": 4.0}.get(consensus, 0.0)
+    elif status == "blocked" and reason in {"region_unsupported", "waitlist"}:
+        eligibility = 0.0
+    elif status == "blocked":
+        eligibility = 8.0 if all_supported else 0.0 if any_unsupported else 4.0
+    else:
+        eligibility = 12.0 if all_supported else 0.0 if any_unsupported else 4.0
+        eligibility += {"agree": 6.0, "single_source": 2.0}.get(consensus, 0.0)
+    eligibility = _clamp(eligibility, 0.0, 35.0)
+
+    fraud = classification.get("median_fraud_score")
+    if fraud is None:
+        fraud = classification.get("min_fraud_score")
+    if isinstance(fraud, (int, float)) and not isinstance(fraud, bool):
+        reputation = 12.0 * (1.0 - _clamp(float(fraud), 0.0, 100.0) / 100.0)
+    else:
+        reputation = 4.0
+    connection = str(classification.get("connection_type") or "").lower()
+    ffraud_types = [
+        str(v).lower()
+        for v in classification.get("ffraud_connection_types") or []
+    ]
+    if "resi" in connection or any("resi" in v for v in ffraud_types):
+        reputation += 8.0
+    elif connection or ffraud_types:
+        reputation += 0.0
+    else:
+        reputation += 3.0
+    flag_samples = sum(
+        int(classification.get(key) or 0)
+        for key in ("proxy_samples", "vpn_samples", "tor_samples")
+    )
+    if flag_samples:
+        flag_points = 7.0
+        for key, weight in (
+            ("proxy_fraction", 3.0), ("vpn_fraction", 3.0),
+            ("tor_fraction", 4.0),
+        ):
+            fraction = classification.get(key)
+            if isinstance(fraction, (int, float)):
+                flag_points -= weight * _clamp(float(fraction), 0.0, 1.0)
+        reputation += max(0.0, flag_points)
+    else:
+        reputation += 3.0
+    risk_median = classification.get("risk_median")
+    risk_values = [
+        str(v).lower() for v in classification.get("risk_values") or []
+    ]
+    if isinstance(risk_median, (int, float)) and not isinstance(risk_median, bool):
+        reputation += 3.0 * (
+            1.0 - _clamp(float(risk_median), 0.0, 100.0) / 100.0
+        )
+    elif any(v in {"high", "critical"} for v in risk_values):
+        reputation += 0.0
+    elif any(v in {"medium", "moderate"} for v in risk_values):
+        reputation += 1.5
+    elif risk_values:
+        reputation += 3.0
+    else:
+        reputation += 1.0
+    reputation = _clamp(reputation, 0.0, 30.0)
+
+    auth = muse.get("auth") if isinstance(muse.get("auth"), dict) else {}
+    auth_status = auth.get("status")
+    reachability = {"accessible": 12.0, "unknown": 4.0}.get(status, 0.0)
+    reachability += {
+        "reachable": 8.0,
+        "unknown": 3.0,
+        "challenged": 0.0,
+        "blocked": 0.0,
+    }.get(auth_status, 2.0)
+    reachability = _clamp(reachability, 0.0, 20.0)
+
+    performance = _log_scale_points(
+        muse.get("ttfb_ms_median"), 300.0, 3000.0, 6.0, 2.0
+    )
+    performance += _log_scale_points(
+        classification.get("latency_ms_median"), 100.0, 1000.0, 3.0, 1.0
+    )
+    type_name = str(classification.get("type") or "")
+    if type_name == "stable" and classification.get("same_country"):
+        stability = 4.0
+    elif classification.get("same_country"):
+        stability = 2.0
+    elif classification.get("same_country") is False:
+        stability = 0.0
+    else:
+        stability = 1.0
+    if row.get("ip_changed") is True:
+        stability = max(0.0, stability - 2.0)
+    performance += stability
+    asn_stable = classification.get("asn_stable")
+    performance += 2.0 if asn_stable is True else 0.0 if asn_stable is False else 1.0
+    performance = _clamp(performance, 0.0, 15.0)
+
+    components = {
+        "eligibility_geo": round(eligibility, 1),
+        "reputation": round(reputation, 1),
+        "reachability": round(reachability, 1),
+        "performance_stability": round(performance, 1),
+    }
+    score = sum(components.values())
+    caps: list[str] = []
+
+    def apply_cap(name: str, cap: float) -> None:
+        nonlocal score
+        if score > cap:
+            score = cap
+            caps.append(name)
+
+    if status == "blocked" and reason in {"region_unsupported", "waitlist"}:
+        apply_cap(reason, 5.0)
+    elif status == "blocked":
+        apply_cap("blocked", 20.0)
+    elif status != "accessible":
+        apply_cap("unknown", 40.0)
+    if auth_status in {"challenged", "blocked"}:
+        apply_cap(f"auth_{auth_status}", 45.0)
+    elif status == "accessible" and auth_status != "reachable":
+        apply_cap("auth_unverified", 75.0)
+    if consensus == "disagree":
+        apply_cap("geo_disagree", 60.0)
+    if geo.get("eligibility_conflict"):
+        apply_cap("geo_eligibility_conflict", 50.0)
+    embedded = _normalise_country(muse.get("embedded_country"))
+    if embedded is not None and embedded not in supported:
+        apply_cap("embedded_country_unsupported", 45.0)
+    elif embedded is not None and evidence and embedded not in evidence:
+        apply_cap("embedded_country_disagree", 70.0)
+
+    signals = {
+        "components": components,
+        "caps": caps,
+        "geo": geo,
+        "reputation": {
+            "median_fraud_score": classification.get("median_fraud_score"),
+            "connection_type": classification.get("connection_type"),
+            "proxy_fraction": classification.get("proxy_fraction"),
+            "vpn_fraction": classification.get("vpn_fraction"),
+            "tor_fraction": classification.get("tor_fraction"),
+            "risk_median": classification.get("risk_median"),
+            "risk_values": classification.get("risk_values") or [],
+            "asns": classification.get("asns") or [],
+            "asn_stable": classification.get("asn_stable"),
+            "as_organizations": classification.get("as_organizations") or [],
+            "timezones": classification.get("timezones") or [],
+        },
+        "reachability": {
+            "muse_status": status,
+            "auth": {
+                "status": auth_status,
+                "http_status": auth.get("http_status"),
+                "final_host": auth.get("final_host"),
+                "reason": auth.get("reason"),
+            },
+            "page_fingerprint": muse.get("fingerprint"),
+            "body_bytes": muse.get("body_bytes"),
+            "embedded_country": embedded,
+            "embedded_locale": muse.get("embedded_locale"),
+        },
+        "performance": {
+            "muse_ttfb_ms_median": muse.get("ttfb_ms_median"),
+            "muse_total_ms_median": muse.get("total_ms_median"),
+            "latency_ms_median": classification.get("latency_ms_median"),
+            "jitter_ms": classification.get("jitter_ms"),
+            "median_speed_mb_s": classification.get("median_speed_mb_s"),
+            "type": classification.get("type"),
+            "same_country": classification.get("same_country"),
+            "ip_changed": row.get("ip_changed"),
+        },
+    }
+    return int(round(_clamp(score, 0.0, 100.0))), signals
+
+
+def _apply_muse_confidence(row: dict[str, Any]) -> dict[str, Any]:
+    muse = row.get("muse") if isinstance(row.get("muse"), dict) else None
+    if muse is None or muse.get("status") not in {
+        "accessible", "blocked", "unknown"
+    }:
+        row["muse"] = {**_muse_verdict([]), "confidence": None, "signals": {}}
+        return row
+    if isinstance(muse.get("signals"), dict) and muse["signals"]:
+        confidence, signals = _muse_confidence(row)
+        muse["confidence"] = confidence
+        muse["signals"] = signals
+    elif isinstance(muse.get("confidence"), (int, float)):
+        cap = (
+            5 if muse.get("status") == "blocked"
+            and muse.get("reason") in {"region_unsupported", "waitlist"}
+            else 20 if muse.get("status") == "blocked"
+            else 40 if muse.get("status") != "accessible"
+            else 100
+        )
+        muse["confidence"] = int(min(float(muse["confidence"]), cap))
+        muse.setdefault("signals", {})
+    else:
+        muse["confidence"] = None
+        muse.setdefault("signals", {})
+    row["muse"] = muse
+    return row
 
 
 def _muse_verdict(
@@ -860,6 +1272,28 @@ def _muse_verdict(
         reason = f"http_{http_status}" if http_status in (401, 403) else "blocked"
     elif status == "unknown" and not reason:
         reason = "not_probed" if not samples else "unknown"
+    auth_samples = [
+        sample["auth"] for sample in samples
+        if isinstance(sample.get("auth"), dict)
+    ]
+    auth = {}
+    for wanted in ("blocked", "challenged", "reachable", "unknown"):
+        match = [a for a in auth_samples if a.get("status") == wanted]
+        if match:
+            auth = match[-1]
+            break
+    if not auth and auth_samples:
+        auth = auth_samples[-1]
+    ttfb_values = [
+        float(sample["ttfb_ms"]) for sample in samples
+        if isinstance(sample.get("ttfb_ms"), (int, float))
+    ]
+    total_values = [
+        float(sample["total_ms"]) for sample in samples
+        if isinstance(sample.get("total_ms"), (int, float))
+    ]
+    ttfb_median = _median(ttfb_values)
+    total_median = _median(total_values)
     verdict = {
         "status": status,
         "rounds": len(answered),
@@ -867,6 +1301,23 @@ def _muse_verdict(
         "final_host": decisive.get("final_host"),
         "final_path": decisive.get("final_path"),
         "reason": reason,
+        "auth": {
+            "status": auth.get("status"),
+            "http_status": auth.get("http_status"),
+            "final_host": auth.get("final_host"),
+            "final_path": auth.get("final_path"),
+            "reason": auth.get("reason"),
+            "ttfb_ms": auth.get("ttfb_ms"),
+            "total_ms": auth.get("total_ms"),
+        } if auth else {},
+        "ttfb_ms_median": round(ttfb_median, 1) if ttfb_median is not None else None,
+        "total_ms_median": round(total_median, 1) if total_median is not None else None,
+        "fingerprint": decisive.get("fingerprint"),
+        "body_bytes": decisive.get("body_bytes"),
+        "embedded_country": decisive.get("embedded_country"),
+        "embedded_locale": decisive.get("embedded_locale"),
+        "confidence": None,
+        "signals": {},
     }
     return _muse_gate(verdict, countries)
 
@@ -876,7 +1327,7 @@ def _muse_summary(row: dict[str, Any] | None) -> dict[str, Any]:
     if not isinstance(muse, dict) or muse.get("status") not in {
         "accessible", "blocked", "unknown"
     }:
-        return _muse_verdict([])
+        return {**_muse_verdict([]), "confidence": None, "signals": {}}
     verdict = {
         "status": muse["status"],
         "rounds": muse.get("rounds") if isinstance(muse.get("rounds"), int) else 0,
@@ -884,8 +1335,19 @@ def _muse_summary(row: dict[str, Any] | None) -> dict[str, Any]:
         "final_host": muse.get("final_host"),
         "final_path": muse.get("final_path"),
         "reason": muse.get("reason") or muse.get("error"),
+        "auth": muse.get("auth") if isinstance(muse.get("auth"), dict) else {},
+        "ttfb_ms_median": muse.get("ttfb_ms_median"),
+        "total_ms_median": muse.get("total_ms_median"),
+        "fingerprint": muse.get("fingerprint"),
+        "body_bytes": muse.get("body_bytes"),
+        "embedded_country": muse.get("embedded_country"),
+        "embedded_locale": muse.get("embedded_locale"),
+        "confidence": muse.get("confidence"),
+        "signals": muse.get("signals") if isinstance(muse.get("signals"), dict) else {},
     }
-    return _muse_gate(verdict, _muse_country_evidence(row))
+    gated = _muse_gate(verdict, _muse_country_evidence(row))
+    summary_row = {**(row or {}), "muse": gated}
+    return _apply_muse_confidence(summary_row)["muse"]
 
 
 def _ytmusic_verdict(history: list[dict[str, Any] | None]) -> dict[str, Any]:
@@ -972,7 +1434,185 @@ def _percentile(values: list[float], fraction: float) -> float | None:
     return ordered[min(rank, len(ordered)) - 1]
 
 
-def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], fraud_scores: list[int | None], countries: list[str | None], hosting_history: list[bool | None] | None = None, latency_history: list[float | None] | None = None) -> dict[str, Any]:
+IP_API_BATCH_SIZE = 100
+IP_API_FIELDS = "query,status,countryCode,hosting,proxy,as,asname,isp,org"
+
+
+def _geo_lookup_enabled() -> bool:
+    return os.getenv("MUSE_GEO_LOOKUP", "").strip().lower() not in {
+        "off", "0", "false", "no",
+    }
+
+
+def _parse_asn(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int) and value > 0:
+        return value
+    if isinstance(value, float) and value > 0 and value.is_integer():
+        return int(value)
+    if isinstance(value, str):
+        match = re.search(r"\bAS(\d+)\b", value, flags=re.IGNORECASE)
+        if match:
+            return int(match.group(1))
+        if value.strip().isdigit():
+            return int(value.strip())
+    return None
+
+
+def _ip_api_geo_lookup(
+    ips: list[str],
+    opener: Any = None,
+    sleep: Any = None,
+) -> dict[str, dict[str, Any]]:
+    if not ips or not _geo_lookup_enabled():
+        return {}
+    url = os.getenv("IP_API_URL", "http://ip-api.com/batch")
+    open_url = opener or urllib.request.urlopen
+    sleep_fn = sleep or time.sleep
+    results: dict[str, dict[str, Any]] = {}
+    unique_ips = list(dict.fromkeys(ip for ip in ips if isinstance(ip, str) and ip))
+    for start in range(0, len(unique_ips), IP_API_BATCH_SIZE):
+        chunk = unique_ips[start:start + IP_API_BATCH_SIZE]
+        payload = json.dumps(
+            [{"query": ip, "fields": IP_API_FIELDS} for ip in chunk]
+        ).encode()
+        response = None
+        for attempt in range(2):
+            request = urllib.request.Request(
+                url,
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with open_url(request, timeout=15) as opened:
+                    status = getattr(opened, "status", 200)
+                    headers = getattr(opened, "headers", {}) or {}
+                    body = opened.read()
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                headers = exc.headers or {}
+                body = b""
+            except (OSError, ValueError):
+                status = 0
+                headers = {}
+                body = b""
+            if status == 429 and attempt == 0:
+                try:
+                    wait = int(headers.get("X-Ttl") or 60)
+                except (TypeError, ValueError):
+                    wait = 60
+                sleep_fn(max(1, min(wait + 1, 65)))
+                continue
+            response = (status, headers, body)
+            break
+        if response is None:
+            continue
+        status, headers, body = response
+        if status == 200:
+            try:
+                entries = json.loads(body.decode("utf-8", "replace"))
+            except (ValueError, UnicodeDecodeError):
+                entries = []
+            if isinstance(entries, list):
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        continue
+                    query = entry.get("query")
+                    if not isinstance(query, str) or entry.get("status") != "success":
+                        continue
+                    results[query] = {
+                        "country": _normalise_country(entry.get("countryCode")),
+                        "hosting": entry.get("hosting"),
+                        "proxy": entry.get("proxy"),
+                        "asn": _parse_asn(entry.get("as")),
+                        "asname": entry.get("asname"),
+                        "isp": entry.get("isp"),
+                        "org": entry.get("org"),
+                    }
+        try:
+            remaining = int(headers.get("X-Rl"))
+        except (TypeError, ValueError):
+            remaining = None
+        if remaining == 0 and start + IP_API_BATCH_SIZE < len(unique_ips):
+            try:
+                wait = int(headers.get("X-Ttl") or 60)
+            except (TypeError, ValueError):
+                wait = 60
+            sleep_fn(max(1, min(wait + 1, 65)))
+    return results
+
+
+def _geo_consensus(
+    cloudflare_countries: list[Any],
+    ipapi_countries: list[Any],
+    ffraud_countries: list[Any],
+) -> dict[str, Any]:
+    def clean(values: list[Any]) -> list[str]:
+        out: list[str] = []
+        for value in values:
+            code = _normalise_country(value)
+            if code is not None and code not in out:
+                out.append(code)
+        return out
+
+    sources = {
+        "cloudflare": clean(cloudflare_countries),
+        "ipapi": clean(ipapi_countries),
+        "ffraud": clean(ffraud_countries),
+    }
+    present = [set(values) for values in sources.values() if values]
+    if not present:
+        level = "none"
+    elif len(present) == 1:
+        level = "single_source"
+    elif set.intersection(*present) and all(
+        values == present[0] for values in present
+    ):
+        level = "agree"
+    else:
+        level = "disagree"
+    supported = _muse_supported_countries()
+    all_codes = [code for values in sources.values() for code in values]
+    conflict = (
+        any(code in supported for code in all_codes)
+        and any(code not in supported for code in all_codes)
+    )
+    return {
+        "consensus": level,
+        "sources": sources,
+        "eligibility_conflict": conflict,
+    }
+
+
+def _flag_fraction(values: list[Any]) -> tuple[float | None, bool | None, int]:
+    flags: list[bool] = []
+    for value in values:
+        if isinstance(value, bool):
+            flags.append(value)
+        elif isinstance(value, (int, float)) and value in (0, 1):
+            flags.append(bool(value))
+        elif isinstance(value, str) and value.strip().lower() in {
+            "true", "false", "yes", "no",
+        }:
+            flags.append(value.strip().lower() in {"true", "yes"})
+    if not flags:
+        return None, None, 0
+    return round(sum(flags) / len(flags), 3), any(flags), len(flags)
+
+
+def _unique_texts(values: list[Any], limit: int = 8) -> list[str]:
+    out: list[str] = []
+    for value in values:
+        if isinstance(value, str) and value.strip() and value.strip() not in out:
+            out.append(value.strip())
+            if len(out) >= limit:
+                break
+    return out
+
+
+def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], fraud_scores: list[int | None], countries: list[str | None], hosting_history: list[bool | None] | None = None, latency_history: list[float | None] | None = None, signal_history: dict[str, list[Any]] | None = None) -> dict[str, Any]:
     unique_ips = list(dict.fromkeys(ip_history))
     unique_countries = list(dict.fromkeys([c for c in countries if c]))
 
@@ -1003,6 +1643,22 @@ def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], 
     if hosting_flags:
         connection_type = "datacenter" if any(hosting_flags) else "residential"
 
+    signals = signal_history or {}
+    asns = sorted({
+        asn for asn in (_parse_asn(v) for v in signals.get("asn", []))
+        if asn is not None
+    })
+    risk_numbers = [
+        float(v) for v in signals.get("risk", [])
+        if isinstance(v, (int, float)) and not isinstance(v, bool)
+    ]
+    risk_median = _median(risk_numbers)
+    proxy_fraction, proxy_flag, proxy_samples = _flag_fraction(
+        signals.get("proxy", [])
+    )
+    vpn_fraction, vpn_flag, vpn_samples = _flag_fraction(signals.get("vpn", []))
+    tor_fraction, tor_flag, tor_samples = _flag_fraction(signals.get("tor", []))
+
     classification = {
         "unique_ips": unique_ips,
         "ip_count": len(unique_ips),
@@ -1019,6 +1675,31 @@ def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], 
         "jitter_ms": round(jitter, 1) if jitter is not None else None,
         "latency_samples": len(valid_latencies),
         "connection_type": connection_type,
+        "asns": asns,
+        "asn_stable": len(asns) == 1 if asns else None,
+        "as_organizations": _unique_texts(signals.get("as_organization", [])),
+        "timezones": _unique_texts(signals.get("timezone", [])),
+        "continents": _unique_texts(signals.get("continent", [])),
+        "risk_median": round(risk_median, 1) if risk_median is not None else None,
+        "risk_values": _unique_texts(signals.get("risk", [])),
+        "proxy_fraction": proxy_fraction,
+        "proxy_flag": proxy_flag,
+        "proxy_samples": proxy_samples,
+        "vpn_fraction": vpn_fraction,
+        "vpn_flag": vpn_flag,
+        "vpn_samples": vpn_samples,
+        "tor_fraction": tor_fraction,
+        "tor_flag": tor_flag,
+        "tor_samples": tor_samples,
+        "ffraud_connection_types": _unique_texts(
+            signals.get("connection_type", [])
+        ),
+        "ffraud_countries": list(dict.fromkeys(
+            code for code in (
+                _normalise_country(v)
+                for v in signals.get("ffraud_country", [])
+            ) if code is not None
+        )),
     }
 
     gate_speed = median_speed if median_speed is not None else 0
@@ -1272,6 +1953,13 @@ async def main() -> int:
         latency_history = {r["id"]: [] for r in records}
         muse_history = {r["id"]: [] for r in records}
         ytmusic_history = {r["id"]: [] for r in records}
+        signal_keys = (
+            "asn", "as_organization", "timezone", "continent", "risk",
+            "proxy", "vpn", "tor", "connection_type", "ffraud_country",
+        )
+        signal_history = {
+            r["id"]: {key: [] for key in signal_keys} for r in records
+        }
 
         for r in first:
             if r.get("ok"):
@@ -1284,6 +1972,8 @@ async def main() -> int:
                 latency_history[rid].append(r.get("latency_ms"))
                 muse_history[rid].append(r.get("muse"))
                 ytmusic_history[rid].append(r.get("ytmusic"))
+                for key in signal_keys:
+                    signal_history[rid][key].append(r.get(key))
 
         print(f"Running {STABILITY_INTERVALS} stability checks at {STABILITY_INTERVAL_SECONDS}s intervals...")
         live = [(r, res) for r, res in zip(records, first) if res.get("ok")]
@@ -1352,6 +2042,8 @@ async def main() -> int:
                 latency_history[rid].append(r.get("latency_ms"))
                 muse_history[rid].append(r.get("muse"))
                 ytmusic_history[rid].append(r.get("ytmusic"))
+                for key in signal_keys:
+                    signal_history[rid][key].append(r.get(key))
 
     finally:
         core.terminate()
@@ -1362,6 +2054,14 @@ async def main() -> int:
             core.wait()
 
     print("Classifying configs...")
+    geo_by_ip: dict[str, dict[str, Any]] = {}
+    try:
+        geo_by_ip = _ip_api_geo_lookup([
+            ip for ips in ip_history.values() for ip in ips if ip
+        ])
+    except Exception:
+        geo_by_ip = {}
+    print(f"Geo consensus source: ip-api rows {len(geo_by_ip)}")
     health = {}
     records_by_id = {r["id"]: r for r in records}
     rejected: dict[str, dict[str, Any]] = {}
@@ -1377,6 +2077,7 @@ async def main() -> int:
             country_history[rid],
             hosting_history[rid],
             latency_history[rid],
+            signal_history.get(rid),
         )
 
         if classification["subgroup"] == "rejected":
@@ -1392,15 +2093,26 @@ async def main() -> int:
             continue
 
         measured_at = datetime.now(timezone.utc).isoformat()
+        muse_verdict = _muse_verdict(
+            muse_history.get(rid, []), country_history.get(rid, [])
+        )
+        muse_verdict["signals"] = {
+            "geo": _geo_consensus(
+                country_history.get(rid, []),
+                [
+                    (geo_by_ip.get(ip) or {}).get("country")
+                    for ip in dict.fromkeys(ip_history[rid])
+                ],
+                signal_history.get(rid, {}).get("ffraud_country", []),
+            )
+        }
         health[rid] = {
             "scheme": record["scheme"],
             "server": record["server"],
             "server_port": record.get("server_port"),
             "classification": classification,
             "download_mb_s": round(avg_speed, 3),
-            "muse": _muse_verdict(
-                muse_history.get(rid, []), country_history.get(rid, [])
-            ),
+            "muse": muse_verdict,
             "ytmusic": _ytmusic_verdict(ytmusic_history.get(rid, [])),
             "ip_count": len(ips),
             "ip_history": list(ips),
@@ -1428,6 +2140,9 @@ async def main() -> int:
     changed = apply_ip_change_flags(health, _previous_last_ips(previous))
     if changed:
         print(f"IP changed since last run: {changed} configs")
+
+    for row in health.values():
+        _apply_muse_confidence(row)
 
     _attach_probe_signals(enriched, health)
     ENRICHED_PATH.write_text(json.dumps(enriched_data, indent=2) + "\n")

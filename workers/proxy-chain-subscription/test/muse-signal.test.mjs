@@ -69,7 +69,9 @@ function bestFixture(specs) {
       server,
       server_port: 443,
       classification: { min_fraud_score: 10, connection_type: "residential" },
-      ...(spec.status === undefined ? {} : { muse: { status: spec.status } }),
+      ...(spec.status === undefined
+        ? {}
+        : { muse: { status: spec.status, confidence: spec.confidence ?? null } }),
     };
     speedByEndpoint[`${server}:443`] = spec.speed;
     return { proxy: exitProxy, name: spec.name };
@@ -103,6 +105,26 @@ test("Best falls back to unknown exits when none are accessible", () => {
   ]);
   const top = topQualityVariants(countries, healthById, speedByEndpoint);
   assert.deepEqual(top.map((item) => item.name), ["old-row", "unknown-slow"]);
+});
+
+test("Best orders accessible exits by confidence within the tier", () => {
+  const { countries, healthById, speedByEndpoint } = bestFixture([
+    { name: "doubtful", status: "accessible", confidence: 20, speed: 20 },
+    { name: "confident", status: "accessible", confidence: 95, speed: 20 },
+    { name: "unscored", status: "accessible", speed: 20 },
+  ]);
+  const top = topQualityVariants(countries, healthById, speedByEndpoint);
+  assert.deepEqual(top.map((item) => item.name), ["confident", "unscored", "doubtful"]);
+});
+
+test("Confidence never promotes unknown or blocked exits over accessible ones", () => {
+  const { countries, healthById, speedByEndpoint } = bestFixture([
+    { name: "unknown-confident", status: "unknown", confidence: 100, speed: 50 },
+    { name: "blocked-confident", status: "blocked", confidence: 100, speed: 50 },
+    { name: "accessible-doubtful", status: "accessible", confidence: 5, speed: 5 },
+  ]);
+  const top = topQualityVariants(countries, healthById, speedByEndpoint);
+  assert.deepEqual(top.map((item) => item.name), ["accessible-doubtful"]);
 });
 
 test("Best is empty only when every candidate is blocked", () => {
