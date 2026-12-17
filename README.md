@@ -156,12 +156,14 @@ eligibility/geo 35 (reachable plus supported-country evidence, with full
 marks only when Cloudflare, ip-api, and ffraud country evidence agree),
 reputation 30 (median fraud, residential versus datacenter, proxy/VPN/Tor
 flag fractions, risk), reachability 20 (muse.ai page plus an
-unauthenticated `auth.muse.ai` fetch recognised by sign-in page
-markers, run only when the muse.ai verdict is accessible and cached per
-egress IP within a cycle, so configs sharing an exit fetch it once; set
-`MUSE_AUTH_PROBE_URL` to override, and the generic 400 error page the
-`auth.meta.com` root serves unauthenticated still counts as the auth
-edge answering, with its own reason), and performance/stability 15
+unauthenticated `muse.ai/login` fetch, whose 401
+`Authentication required` JSON proves the auth service answers that
+exit unchallenged, run only when the muse.ai verdict is accessible and
+cached per egress IP within a cycle, so configs sharing an exit fetch
+it once; set `MUSE_AUTH_PROBE_URL` to override — a served sign-in page,
+the generic 400 error page the `auth.meta.com` root serves, and the 404
+the `auth.muse.ai` root serves are also recognised, each with its own
+reason, the 404 earning slightly less), and performance/stability 15
 (muse.ai time-to-first-byte, median latency, stable
 single-country/IP/ASN evidence; zero or negative timing samples read as
 missing, never as instant). Caps then apply:

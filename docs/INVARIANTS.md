@@ -253,7 +253,22 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   718 of 718 accessible exits read auth unknown and every confidence
   capped at 75; that error page is now recognised with reason
   `auth_edge_error_page` so an override back to `auth.meta.com` still
-  discriminates a challenged exit from an answering auth edge. Embedded
+  discriminates a challenged exit from an answering auth edge. The
+  `auth.muse.ai` root itself answers 404 (production cycle
+  2026-12-17T15:46Z: 694 of 701 accessible exits, median confidence 73
+  with 284 exits pinned at the 75 ceiling) because the sign-in page
+  lives behind a JS handoff from muse.ai, not at the auth root. A 404
+  from an auth host is still the auth edge answering unchallenged, so
+  it reads reachable with reason `auth_edge_not_found`, earns 6 of the
+  8 auth reachability points a served sign-in page earns, and lifts
+  the 75 cap; challenge and block markers keep precedence over it. A
+  one-off GitHub Actions check from a clean runner exit the same day
+  confirmed the 404 is the auth root's normal answer, not exit
+  blocking, and found the discriminating endpoint: `muse.ai/login`
+  answers unauthenticated GETs with 401 JSON
+  `{"error":"Authentication required"}`, so the probe defaults there
+  and that response reads reachable with reason `auth_required` at
+  full credit. Embedded
   country/locale tokens are variant-detection evidence only and never
   cap confidence: the same cycle showed them constant `US`/`en-US` on
   all rows, a page default that penalised every non-US exit through

@@ -282,6 +282,71 @@ class AuthAndPageMetaTests(unittest.TestCase):
         self.assertEqual(
             self.classify_auth(final_host="example.com")["status"], "unknown"
         )
+        for host in ("auth.muse.ai", "login.muse.ai", "muse.ai",
+                     "auth.meta.com"):
+            not_found = self.classify_auth(
+                final_host=host, http_status=404, body="<html>not found</html>"
+            )
+            self.assertEqual(not_found["status"], "reachable")
+            self.assertEqual(not_found["reason"], "auth_edge_not_found")
+        self.assertEqual(
+            self.classify_auth(
+                final_host="example.com", http_status=404,
+                body="<html>not found</html>",
+            )["status"],
+            "unknown",
+        )
+        self.assertEqual(
+            self.classify_auth(
+                http_status=404, body="Please complete the captcha"
+            )["status"],
+            "challenged",
+        )
+        self.assertEqual(
+            self.classify_auth(
+                http_status=404, body="Join the waitlist for Muse"
+            )["status"],
+            "blocked",
+        )
+        required = self.classify_auth(
+            final_host="muse.ai", final_path="/login", http_status=401,
+            body='{"error":"Authentication required"}',
+        )
+        self.assertEqual(required["status"], "reachable")
+        self.assertEqual(required["reason"], "auth_required")
+        self.assertEqual(
+            self.classify_auth(
+                final_host="example.com", final_path="/login",
+                http_status=401,
+                body='{"error":"Authentication required"}',
+            )["status"],
+            "blocked",
+        )
+        self.assertEqual(
+            self.classify_auth(
+                final_host="muse.ai", final_path="/login", http_status=401,
+                body='{"error":"nope"}',
+            )["status"],
+            "blocked",
+        )
+
+    def test_auth_edge_not_found_lifts_cap_below_sign_in_page(self):
+        sign_in = perfect_row()
+        sign_in["muse"]["auth"]["reason"] = "sign_in_page"
+        edge = perfect_row()
+        edge["muse"]["auth"].update(
+            {"http_status": 404, "final_host": "auth.muse.ai",
+             "reason": "auth_edge_not_found"}
+        )
+        sign_in_muse = scored(sign_in)
+        edge_muse = scored(edge)
+        self.assertGreater(edge_muse["confidence"], 75)
+        self.assertNotIn("auth_unverified", edge_muse["signals"]["caps"])
+        self.assertEqual(
+            sign_in_muse["signals"]["components"]["reachability"]
+            - edge_muse["signals"]["components"]["reachability"],
+            2.0,
+        )
 
     def test_fingerprint_and_embedded_tokens(self):
         body = b'<html lang="en-US"><script>{"countryCode":"US"}</script></html>'
