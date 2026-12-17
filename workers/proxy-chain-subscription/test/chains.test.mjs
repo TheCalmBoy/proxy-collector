@@ -29,8 +29,6 @@ async function render(entries) {
   return { status: res.status, body: res.status === 200 ? await res.text() : "" };
 }
 
-// Names of defined proxies:   "    name: \"...\""   at exactly 4 spaces.
-// Group names use a different form:   "  - name: \"...\""   so they never match.
 const proxyNames = (body) => [...body.matchAll(/^    name: (".*")$/gm)].map((m) => m[1]);
 const dialerRefs = (body) => [...body.matchAll(/^    dialer-proxy: (".*")$/gm)].map((m) => m[1]);
 
@@ -83,7 +81,6 @@ test("rules keep a catch-all and never leave a gap", async () => {
   assert.ok(rules.some((r) => r.includes("MATCH")), "expected a MATCH catch-all");
 });
 
-// Without these, the router, NAS and loopback get tunnelled to a foreign exit.
 const LOCAL_CIDRS = ["10.0.0.0/8", "127.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
                      "169.254.0.0/16", "100.64.0.0/10", "::1/128", "fc00::/7", "fe80::/10"];
 
@@ -122,8 +119,6 @@ test("the multi-country layout carries the same DIRECT rules", async () => {
   assert.match(body, /IP-CIDR,192\.168\.0\.0\/16,DIRECT,no-resolve/);
 });
 
-// A MASQUE (Cloudflare WARP over HTTP/2) entry. Keys are throwaway test values:
-// the worker only transcodes them into the mihomo proxy block, it never dials them.
 const MASQUE_URI =
   "masque://162.159.198.222:443?private-key=" +
   encodeURIComponent("MHcCAQEEIAEinTfHVKkgO5bHkLFXQD8rSH0bhdetggo4EmIou6rToAoGCCqGSM49AwEHoUQDQgAEMyiUzrpK74Ayox+USj463bp99iDCwYimcppC3QvVsXzX6GcLhEpLRnqOwBLLQbjtYeStuGe6qKnicUty9V6WOg==") +

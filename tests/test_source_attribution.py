@@ -1,11 +1,3 @@
-"""Per-source provenance: which feed actually supplies the published output.
-
-The question "are these four sources worth keeping" had no answer in the
-output. Totals cannot distinguish a source that adds unique endpoints from
-one that republishes an existing feed, so fetch_source_configs now returns a
-line -> source map and build_outputs() tallies it into stats["per_source"].
-"""
-
 import importlib.util
 import sys
 import types
@@ -13,11 +5,6 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-# main.py imports geoip2, a CI-only dependency, and run_tests.py SKIPS a module
-# whose imports are missing. Without this stub these attribution tests would
-# silently never run, and they are the only guard on per-source accounting.
-# find_spec returns None for a missing top-level module rather than raising, so
-# the RESULT must be checked, not just the exception.
 if "geoip2" not in sys.modules:
     spec_found = None
     try:
@@ -86,7 +73,6 @@ class TestProvenanceMap(unittest.TestCase):
             main.SOURCE_URLS = original
 
         self.assertEqual(len(lines), 2)
-        # First-wins keeps the per-source counts summing to the union total.
         self.assertEqual(sources[shared], main.source_label(A))
 
     def test_failed_source_does_not_lose_the_others(self):
@@ -144,7 +130,6 @@ class TestPerSourceTally(unittest.TestCase):
 
         self.assertEqual(candidates[A], 1)
         self.assertEqual(published[A], 1)
-        # B offered 2 but only 1 is new: the other was a duplicate of A's.
         self.assertEqual(candidates[B], 2)
         self.assertEqual(published[B], 1)
         self.assertEqual(candidates[B] - published[B], 1)

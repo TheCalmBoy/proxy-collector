@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-"""A transport sing-box cannot build must be rejected, never dialled as TCP.
-
-The old code produced a transport block only for ws and grpc and returned None
-for everything else, which meant an h2, httpupgrade or xhttp config was probed
-as a plain TCP connection to the server. That cannot succeed, and because the
-drop was silent the config landed in the survival numbers looking exactly like
-a dead server.
-
-Two rules follow from that, and both are tested here:
-  * transports sing-box implements are built, with the exact key shapes it
-    wants (it takes the h2 host as a list, and fails validation otherwise);
-  * transports it does not implement are raised as unsupported, so the loss is
-    visible in the per-source reasons instead of hiding among the dead.
-"""
 
 import unittest
 
@@ -55,7 +41,6 @@ class QueryTransportTests(unittest.TestCase):
         )
 
     def test_h2_host_is_a_list(self):
-        # sing-box rejects a bare string here, which would abort the run.
         out = vless("security=tls&type=h2&path=%2Fh2&host=a.example")
         self.assertEqual(out["transport"], {"type": "http", "path": "/h2", "host": ["a.example"]})
 
@@ -80,8 +65,6 @@ class QueryTransportTests(unittest.TestCase):
 
 class VmessTransportTests(unittest.TestCase):
     def test_vmess_tls_is_honoured(self):
-        # The `tls` key was never read, so vmess-over-TLS was dialled in
-        # plaintext at a TLS port and could only fail.
         out = vmess(net="ws", path="/w", host="a.example", tls="tls", sni="a.example")
         self.assertEqual(out["tls"]["enabled"], True)
         self.assertEqual(out["tls"]["server_name"], "a.example")
@@ -120,9 +103,6 @@ class VmessTransportTests(unittest.TestCase):
 
 class BuildConfigTests(unittest.TestCase):
     def test_no_outbound_ships_a_null_valued_key(self):
-        # `"transport": null` was previously emitted whenever _vmess_transport
-        # gave up. A null key must never reach the config: sing-box decodes it
-        # as an explicitly empty transport block.
         uris = [
             f"vless://{UUID}@1.2.3.4:443?security=tls&type=tcp",
             f"vless://{UUID}@1.2.3.6:443?security=tls&type=ws&path=%2F&host=a.example",
@@ -147,7 +127,6 @@ class BuildConfigTests(unittest.TestCase):
         for record in records:
             self.assertTrue(any(t.endswith(record["id"]) for t in in_tags))
             self.assertTrue(any(t.endswith(record["id"]) for t in out_tags))
-        # One listener per config, and no two share a port.
         self.assertEqual(len(config["inbounds"]), len(records))
         self.assertEqual(len({r["port"] for r in records}), len(records))
 

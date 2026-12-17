@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""TLS fields must reach sing-box, or the probe reports a working config dead.
-
-Every field here was previously dropped, and each drop produced a false
-negative rather than an error. The worst was silent: sing-box treats a reality
-block without `enabled` as "no reality at all", so the outbound fell back to
-plain TLS and was dialled unencrypted against a reality server. Nothing logged
-a problem -- the config just came back dead.
-
-The accepted fingerprint list mirrors `sing-box check` on the shipped 1.14
-build, tested one value at a time. An unknown name does not merely fail that
-config: it aborts the shared process and zeroes the whole run.
-"""
 
 import unittest
 
@@ -37,8 +25,6 @@ class RealityTests(unittest.TestCase):
         self.assertEqual(out["tls"]["server_name"], "a.example")
 
     def test_reality_always_carries_utls(self):
-        # sing-box refuses to start a reality client without uTLS, so a link
-        # that asks for no fingerprint still has to get one.
         for query in (
             f"security=reality&pbk={PBK}&sni=a.example",
             f"security=reality&pbk={PBK}&sni=a.example&fp=unsafe",
@@ -53,7 +39,6 @@ class RealityTests(unittest.TestCase):
         self.assertEqual(out["tls"]["utls"]["fingerprint"], "firefox")
 
     def test_reality_without_public_key_is_rejected(self):
-        # Probing it as plain TLS can only ever be a false negative.
         with self.assertRaises(ValueError) as raised:
             vless("security=reality&sni=a.example&fp=chrome")
         self.assertEqual(str(raised.exception), "reality_without_public_key")
@@ -85,8 +70,6 @@ class TransportLayerSecurityTests(unittest.TestCase):
         self.assertNotIn("insecure", vless("security=tls&sni=a.example&insecure=0")["tls"])
 
     def test_fingerprint_unsafe_means_no_utls(self):
-        # Xray spells "do not use uTLS" as "unsafe"; sing-box rejects that
-        # literal name, so it has to become an absent utls block.
         self.assertNotIn("utls", vless("security=tls&sni=a.example&fp=unsafe")["tls"])
 
     def test_supported_fingerprints_are_kept(self):

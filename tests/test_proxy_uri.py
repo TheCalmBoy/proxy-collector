@@ -1,11 +1,3 @@
-"""Tests for the shared proxy URI parser (tools/proxy_uri.py).
-
-Every pipeline stage reads the same share links. These tests pin the shared
-parser's field extraction per scheme and its malformed-input contract, and
-that verify/probe/main/country_consistency all delegate to the one
-implementation instead of carrying copies that can drift again.
-"""
-
 import base64
 import json
 import unittest
@@ -230,8 +222,6 @@ class DelegationTests(unittest.TestCase):
         self.assertIs(probe_egress.UnsupportedConfig, UnsupportedConfig)
 
     def test_probe_accepts_what_verify_accepts(self):
-        # Regression: the probe's stale parser copy rejected hysteria2,
-        # tuic, and anytls configs that Phase 1 had already verified.
         for uri in (
             "hysteria2://secret@hy.example:443?sni=front.example",
             f"tuic://{UUID}:secret@tuic.example:443?sni=front.example",

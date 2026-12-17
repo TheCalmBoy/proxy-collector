@@ -1,7 +1,4 @@
 name: Runner capacity probe
-# Temporary diagnostic: measures what the GitHub runner can actually do, so
-# the speed-test concurrency ceiling is chosen from evidence rather than
-# guesswork. Not part of the proxy pipeline.
 on:
   workflow_dispatch:
 permissions: {}
@@ -43,8 +40,6 @@ jobs:
 
       - name: Does process spawn saturate under load
         run: |
-          # The speed test spawns one curl subprocess per config. If fork/exec
-          # is the real ceiling rather than bandwidth, this shows it.
           for N in 40 100 200 400; do
             start=$(date +%s%N)
             for i in $(seq 1 $N); do sleep 0.05 & done

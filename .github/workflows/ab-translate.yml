@@ -1,7 +1,5 @@
 name: A/B translation (ours vs mihomo's own parser)
 
-# Analysis only. Deliberately has NO publish, deploy or dispatch step: it must
-# never be able to touch the live database, whatever ref it runs from.
 on:
   workflow_dispatch:
     inputs:
@@ -43,7 +41,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out the ref this was dispatched from
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Install sing-box (same version the pipeline uses)
         shell: bash
@@ -59,10 +57,6 @@ jobs:
           sudo install -m 0755 "/tmp/sing-box-${version}-linux-amd64/sing-box" /usr/local/bin/sing-box
           sing-box version
 
-      # The asset name is discovered from the API rather than hardcoded: the
-      # release CDN is not reachable from every vantage, so a hardcoded guess
-      # that 404s would fail the job for a reason unrelated to the test.
-      # The tag pattern excludes the "-compatible-" builds on purpose.
       - name: Install mihomo (the core the subscription is actually used with)
         shell: bash
         env:
@@ -97,7 +91,7 @@ jobs:
 
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ab-translate
           path: |

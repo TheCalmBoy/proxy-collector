@@ -1,10 +1,3 @@
-"""Exercise the publish step's logic against a realistic enriched-configs.json.
-
-The workflow's inline Python is invisible to the test suite, so it can only
-be checked by running it. This reimplements the same logic against a record
-shaped exactly like the one tools/verify.py writes, and asserts the
-published layout matches what main.py produces.
-"""
 import base64
 import json
 import os
@@ -17,7 +10,6 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def realistic_enriched() -> dict:
-    """A record matching tools/verify.py's enriched.append(...) shape."""
     def rec(uri, country, https_passed):
         return {
             "id": uri[10:20],
@@ -67,7 +59,6 @@ class TestPublishStep(unittest.TestCase):
         (self.root / "output" / "manifest.json").write_text(
             json.dumps({"stats": {"total_configs": 600}, "files": {"all": "all.txt"}})
         )
-        # main.py's unverified output, which the publish step must overwrite.
         (self.root / "output" / "all.txt").write_text(
             "vless://stale0000@old.example.com:443#stale\n"
             "vless://stale1111@old.example.com:443#stale2\n"
@@ -97,9 +88,7 @@ class TestPublishStep(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
         all_txt = (self.root / "output" / "all.txt").read_text().splitlines()
-        # The FR config failed HTTPS, so it must not be published.
         self.assertNotIn("vless://cccc3333@example.net:443?type=ws#node-fail", all_txt)
-        # The collector's unverified entries must be gone.
         self.assertEqual(len(all_txt), 3)
         self.assertIn("vless://aaaa1111@example.com:443?type=ws#node-us", all_txt)
         self.assertFalse(any("stale" in line for line in all_txt))
@@ -149,7 +138,7 @@ class TestPublishStep(unittest.TestCase):
 
     def test_refuses_to_publish_empty_database(self):
         empty = {"stats": {}, "configs": [
-            {**realistic_enriched()["configs"][2]},  # the only one that failed
+            {**realistic_enriched()["configs"][2]},
         ]}
         (self.root / "verify-output" / "enriched-configs.json").write_text(
             json.dumps(empty)
@@ -157,17 +146,11 @@ class TestPublishStep(unittest.TestCase):
         proc = self._run_publish()
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("no config passed", (proc.stderr + proc.stdout).lower())
-        # The previous good output must survive a failed verification.
         self.assertIn(
             "stale", (self.root / "output" / "all.txt").read_text()
         )
 
     def test_stale_country_files_from_the_collector_are_removed(self):
-        """main.py publishes a file per scraped country; verification
-        eliminates most of them, and a leftover file would ship dead configs
-        as if they were live."""
-        # The collector wrote these before verification ran. FR has no
-        # verified survivors, and IT was never verified at all.
         (self.root / "output" / "countries" / "FR.txt").write_text(
             "vless://dead0001@fr.example.com:443#dead\n"
             "vless://dead0002@fr.example.com:443#dead2\n"
@@ -191,7 +174,6 @@ class TestPublishStep(unittest.TestCase):
         self.assertFalse(
             (self.root / "output" / "countries" / "IT.txt").exists(),
         )
-        # The countries that do have survivors are still published.
         self.assertTrue((self.root / "output" / "countries" / "US.txt").exists())
 
     def test_published_country_files_sum_to_the_verified_count(self):

@@ -78,8 +78,6 @@ class PrewarmDeadlineTests(unittest.TestCase):
         finally:
             release.set()
         self.assertTrue(finished.wait(1))
-        # A resolver that returns after the deadline cannot make the host
-        # usable again during this run.
         self.assertIsNone(resolve_public_endpoint("stuck.example"))
 
 

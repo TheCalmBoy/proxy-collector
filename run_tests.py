@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Run the collector's tests without a container or a package install.
-
-`python -m unittest tests.test_foo` does not work here: tests/ has no
-__init__.py, and a bare `tools` package name collides with other things on
-the path. Loading each test file by path avoids both, and keeps the local
-run identical to what CI executes.
-
-Usage:  python3 run_tests.py [name-fragment ...]
-"""
 import importlib.util
 import pathlib
 import sys
@@ -37,11 +28,6 @@ def main() -> int:
     suite = unittest.TestSuite()
     skipped = []
     for path in files:
-        # Import the module by path so a test file that shadows a stdlib
-        # name cannot win, and so sys.path does not need the repo as a
-        # package. A module whose imports are unavailable is reported and
-        # skipped rather than aborting the whole run: some tests need
-        # third-party packages that only CI installs.
         spec = importlib.util.spec_from_file_location(f"_t_{path.stem}", path)
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
@@ -57,12 +43,6 @@ def main() -> int:
     if not wanted:
         print(f"running {len(files) - len(skipped)} test modules")
 
-    # buffer=True routes everything a passing test writes - including
-    # verify.main()'s Stage 1-4 progress lines, which several tests drive
-    # against a one-config fixture - into unittest's own capture instead of
-    # the log. A failing test still dumps it, so nothing is hidden when it
-    # matters. Without this the CI log carries a second, fake-looking
-    # pipeline run that reads like the real one.
     result = unittest.TextTestRunner(verbosity=2, buffer=True).run(suite)
     return 0 if result.wasSuccessful() else 1
 

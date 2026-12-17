@@ -1,7 +1,4 @@
-// index.js
 var STALE_HEALTH_MAX_AGE_MS = 24 * 60 * 6e4;
-// Above the soft threshold we still serve the index (aged) instead of hard-failing
-// the whole subscription; above this we ignore it entirely and serve unfiltered.
 var HEALTH_HARD_MAX_AGE_MS = 48 * 60 * 6e4;
 var COUNTRY_RE = /^[A-Z]{2}$/;
 var PROTOCOL_ALIASES = {
@@ -18,11 +15,6 @@ var FILTERABLE_PROTOCOLS = /* @__PURE__ */ new Set([
 function canonicalProtocol(type) {
   return PROTOCOL_ALIASES[type] || type;
 }
-// Local traffic must never be sent through an exit node. Without these the only
-// rule is MATCH,<proxy>, so the router, NAS, printers, mDNS names and loopback
-// all get tunnelled to a foreign exit - where they simply fail. no-resolve
-// keeps the rule check from triggering a DNS lookup of its own. Verified against
-// mihomo: `mihomo -t` accepts this exact set.
 var LOCAL_DIRECT_RULES = [
   "IP-CIDR,0.0.0.0/8,DIRECT,no-resolve",
   "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
@@ -131,9 +123,6 @@ function medianOf(values) {
   return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
 }
 function fraudScoreOf(classification) {
-  // Median first: the minimum is a best-case reading one lucky round can
-  // manufacture. Old health rows carry only the minimum, and a row with
-  // neither reads as neutral rather than clean.
   for (const value of [classification?.median_fraud_score, classification?.min_fraud_score]) {
     if (value === null || value === void 0)
       continue;
@@ -153,9 +142,6 @@ function buildSpeedIndex(enrichedDocument) {
     const key = endpointKeyOf(row?.server, row?.server_port);
     if (!key)
       continue;
-    // Duplicate endpoint rows are repeated measurements of one exit, so
-    // the index carries their median. The maximum this replaces let a
-    // single fast outlier label and rank the exit.
     (samples[key] ||= []).push(speed);
   }
   const out = {};
@@ -618,21 +604,11 @@ function countryFlag(code, dynamic = false) {
 function yamlScalar(value) {
   return JSON.stringify(value).replace(/[\u007f-\u009f]/g, (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
-// `socks` is the sing-box spelling of the protocol; mihomo only knows `socks5`.
-// mihomo refuses the ENTIRE profile when a single proxy names a type it does not
-// have ("proxy 74: unsupport proxy type: socks"), so one SOCKS5 exit node made
-// every client fail to load the subscription -- the failure looks like a broken
-// subscription, not like one bad node. Translate at the dialect boundary, which
-// is here: the sing-box emitter keeps its own spelling.
 function mihomoType(type) {
   return type === "socks" ? "socks5" : type;
 }
-// Normalises the share-link `ech` param. Accepts:
-//   base64 ECHConfigList                           -> { config }
-//   "cloudflare-ech.com"                           -> { queryServerName }
-//   "cloudflare-ech.com+udp://1.2.3.4:443" (Xray)  -> { queryServerName } (resolver dropped)
 function parseEch(raw) {
-  const value = String(raw ?? "").trim().replace(/ /g, "+"); // '+' may arrive as ' '
+  const value = String(raw ?? "").trim().replace(/ /g, "+");
   if (!value) return null;
   if (/^[A-Za-z0-9+/]{40,}={0,2}$/.test(value)) return { config: value };
   const name = value.split("+")[0].trim().toLowerCase();
@@ -642,9 +618,6 @@ function scalarFields(object) {
   return Object.entries(object).filter(([, v]) => v !== void 0 && v !== null && typeof v !== "object").map(([k, v]) => `    ${k}: ${typeof v === "string" ? yamlScalar(v) : v}`).join("\n");
 }
 
-// Cloudflare publishes the ECH config for a decoy name as a DNS HTTPS (type 65)
-// record. Fetching it is what ?ech=embed does, so a client whose own DNS cannot
-// resolve the record never has to ask for it.
 var ECH_CONFIG_TTL_MS = 3e5;
 var echConfigCache = /* @__PURE__ */ new Map();
 function b64Bytes(bytes) {
@@ -675,7 +648,6 @@ function skipDnsName(buf, offset) {
     offset += len + 1;
   }
 }
-// Pulls the ech (SvcParam key 5) value out of an HTTPS RR answer.
 function echFromDnsAnswer(buf) {
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const questions = view.getUint16(4);
@@ -728,9 +700,6 @@ async function fetchEchConfig(name) {
   return cached ? cached.value : null;
 }
 
-// ?secure=1 keeps only exits whose client-to-exit hop is wrapped in TLS, which
-// is what decides whether the ISP sees an ordinary TLS handshake. Plain
-// shadowsocks and bare vmess/vless are encrypted but not TLS, so they go.
 var TLS_ALWAYS_TYPES = /* @__PURE__ */ new Set(["trojan", "hysteria", "hysteria2", "tuic", "anytls"]);
 function isTlsHop(proxy) {
   return TLS_ALWAYS_TYPES.has(proxy.type) || proxy.tls === true;
@@ -913,16 +882,11 @@ function b64(text) {
   return btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 }
 var FORMAT_ALIASES = {
-  // "clash" was already special-cased to mihomo before this table existed.
   clash: "mihomo",
   clashmeta: "mihomo",
   "clash-meta": "mihomo",
   singbox: "sing-box",
   neko: "sing-box",
-  // v2rayN has no bundled-config renderer of its own, so it takes the flat
-  // link list. "xray" is deliberately NOT aliased: guessFormat documents
-  // ?format=xray as the escape hatch that returns the bundled xray config,
-  // and an explicit override must not be silently remapped.
   v2rayn: "links",
   "v2ray-ng": "links",
   v2rayng: "links",
@@ -998,9 +962,6 @@ function xrayOutbound(proxy, tag, dialerProxy) {
       ...proxy.alpn?.length ? { alpn: proxy.alpn } : {}
     };
   else if (stream.security === "tls") {
-    // Xray takes a base64 ECHConfigList here, never the name+resolver form, and
-    // it does not validate the field (garbage passes -test), so emit it only
-    // when we really hold a config and leave it out otherwise.
     const echXray = parseEch(proxy.ech);
     stream.tlsSettings = {
       ...proxy.servername || proxy.sni ? { serverName: proxy.servername || proxy.sni } : {},
@@ -1023,11 +984,6 @@ function xrayOutbound(proxy, tag, dialerProxy) {
 }
 var GOOD_ENOUGH_MB_S = 50;
 function latencyPartOf(classification) {
-  // Log scale between 50 ms (+0.5) and 1000 ms (0), floored at -0.5 for
-  // very slow exits: the difference between 50 and 150 ms is felt, the
-  // difference between 2000 and 2100 is not. Missing latency (old health
-  // rows, unmeasured rounds) is exactly neutral at 0, the midpoint of
-  // the range, so an unmeasured exit is neither rewarded nor punished.
   const raw = classification?.latency_ms_median;
   if (raw === null || raw === void 0)
     return 0;
@@ -1038,10 +994,6 @@ function latencyPartOf(classification) {
   return 0.5 * Math.max(-1, Math.min(1, scaled));
 }
 function stabilityPenaltyOf(health) {
-  // A rotating exit is worth less than a stable one at the same speed:
-  // sessions break, country-targeted content flips, and service-access
-  // verdicts measured on one IP may not describe the next. Penalties
-  // stack because each is a separate failure mode.
   const classification = health?.classification || {};
   let penalty = 0;
   if (String(classification.type || "").startsWith("dynamic") || String(classification.subgroup || "").startsWith("dynamic"))
@@ -1081,16 +1033,10 @@ var TOP_N = 10;
 var COUNTRY_CAP = 60;
 function topQualityVariants(countries, healthById, speedByEndpoint = null, entries = []) {
   const endpointIndex = buildEndpointIndex(healthById || {});
-  // Muse access gates Best without entering qualityScore: blocked exits are
-  // excluded, accessible exits are preferred, and unknown exits are used
-  // only when no accessible candidate exists, so an inconclusive probe run
-  // never empties Best on its own. Old health rows without a muse field
-  // read as unknown.
   const tiers = { accessible: [], unknown: [] };
   const keepCandidate = (tier, candidate) => {
     const scored = tiers[tier];
     let index = 0;
-    // Keep equal scores in their original feed order, matching stable sort.
     while (index < scored.length && scored[index].score >= candidate.score) index += 1;
     if (index >= TOP_N) return;
     scored.splice(index, 0, candidate);
@@ -1301,21 +1247,12 @@ function singbox(entries, countries, healthById, speedByEndpoint = null) {
     strategy: "prefer_ipv4"
   };
   const route = {
-    // sing-box 1.12 removed the implicit resolver fallback and 1.14 removes
-    // the escape hatch; "sing-box check" fails without this, because the DoH
-    // servers and the detoured dials all need a way to resolve names.
     default_domain_resolver: { server: "dns-cloudflare", detour: routeTarget },
     rules: [
-      // DNS queries arriving on the tunnel are answered internally, never
-      // forwarded to the system resolver.
       { protocol: "dns", action: "hijack-dns" },
-      // STUN is how WebRTC discovers the local address. Route it over the
-      // proxy so the peer sees the exit IP, not the client.
       { protocol: "stun", action: "route", outbound: routeTarget },
       { ip_cidr: ["224.0.0.0/32", "ff00::/8"], action: "hijack-dns" }
     ],
-    // final, not per-group: anything not matched above still goes through the
-    // proxy, so there is no path that leaves via the real interface.
     final: routeTarget,
     auto_detect_interface: true
   };
@@ -1379,8 +1316,6 @@ var index_default = {
     const feed = await fetch(`${origin}/${feedPath}`, {
       headers: { accept: "text/plain" },
       signal: AbortSignal.timeout(1e4),
-      // The feed changes on the pipeline's schedule, not per request: without
-      // this every visitor re-fetched it from the upstream on every hit.
       cf: { cacheTtl: 60, cacheEverything: true }
     });
     if (feed.status === 404)
@@ -1401,20 +1336,12 @@ var index_default = {
       parsed = parsed.filter((item) => !["hysteria2", "tuic", "anytls"].includes(item.proxy.type));
     if (!parsed.length)
       return fail(protocolFilter ? "no_proxies_match_protocol_filter" : "feed_has_no_supported_proxies", 404);
-    // ?secure=1 keeps only exits whose hop is TLS: something is better than a
-    // bare protocol when the ISP is the threat model.
     if (url.searchParams.get("secure") === "1") {
       parsed = parsed.filter((item) => isTlsHop(item.proxy));
       if (!parsed.length)
         return fail("no_tls_exits_in_feed", 503);
     }
 
-    // ?ech=embed pins Cloudflare's published ECH key into the config, so the
-    // client needs no ECH lookup of its own. It has to cover the exits as well
-    // as the entrypoints: an exit can carry its own ech= and would otherwise
-    // still need a lookup, which is the very thing this option exists to avoid.
-    // Off by default, because mihomo 1.19.x has no ECH rejection fallback, so a
-    // key that rotates takes the config with it.
     let echEmbedded = 0;
     let echVersionToken = "none";
     if ((url.searchParams.get("ech") || "").toLowerCase() === "embed") {

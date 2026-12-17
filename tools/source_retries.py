@@ -1,12 +1,9 @@
-"""Bounded retry policy for the pipeline's idempotent source GETs."""
-
 from urllib3.util.retry import Retry
 
 SOURCE_RETRY_AFTER_MAX_SECONDS = 60
 
 
 def source_retry_policy() -> Retry:
-    """Retry transient source failures without honoring unbounded delays."""
     return Retry(
         total=3,
         connect=3,

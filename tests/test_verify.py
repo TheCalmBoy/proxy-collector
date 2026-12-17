@@ -20,16 +20,8 @@ SPEC.loader.exec_module(verify)
 
 
 class InboundPortAllocationTests(unittest.TestCase):
-    """Regression for the bare "exit 1" that killed scheduled runs.
-
-    The old code used `30000 + len(records)`. On batches over ~2768 configs
-    that walked into the kernel ephemeral range (32768-60999), which Stage 1/2
-    outbound connections are actively borrowing, and sing-box died at startup
-    with "bind: address already in use".
-    """
 
     def test_large_batch_stays_clear_of_ephemeral_range(self):
-        # A batch big enough to overlap 32768+ under the old fixed base.
         uris = [f"socks5://1.2.3.4:{1080 + i}" for i in range(3000)]
         with mock.patch.object(verify, "_pick_inbound_base", return_value=15000):
             _, records, _ = verify.build_sing_box_config(uris)
@@ -45,7 +37,6 @@ class InboundPortAllocationTests(unittest.TestCase):
         self.assertEqual(ports, list(range(ports[0], ports[0] + len(ports))))
 
     def test_picker_skips_a_range_whose_port_is_occupied(self):
-        # First candidate has a port taken; the second is clean.
         with mock.patch.object(verify, "INBOUND_PORT_CANDIDATES", (15000, 20000)):
             with mock.patch.object(
                 verify, "_probe_range_free",
@@ -55,7 +46,6 @@ class InboundPortAllocationTests(unittest.TestCase):
         self.assertEqual(base, 20000)
 
     def test_picker_warns_and_falls_back_instead_of_raising(self):
-        # A busy host must not be able to hard-fail the whole run.
         with mock.patch.object(verify, "INBOUND_PORT_CANDIDATES", (15000, 20000)):
             with mock.patch.object(
                 verify, "_probe_range_free", return_value=(False, 15000),
@@ -84,10 +74,6 @@ class VerifyPortRoutingTests(unittest.TestCase):
         )
 
         self.assertEqual(records[0]["server_port"], 1080)
-        # The local listen port is allocated by _pick_inbound_base, so assert
-        # the contract (clear of the ephemeral range) rather than a fixed
-        # number. Hardcoding 30000 is what hid the production bug: that base
-        # overlapped 32768-60999 on large batches.
         self.assertLess(records[0]["port"], verify._ephemeral_bounds()[0])
         self.assertEqual(config["inbounds"][0]["listen_port"], records[0]["port"])
 
@@ -212,13 +198,11 @@ class VerifyPortRoutingTests(unittest.TestCase):
                 result = asyncio.run(verify.main())
 
         self.assertEqual(result, 0)
-        # The one allocated local port must reach every stage unchanged.
         local_port = tcp_calls[0][0]
         self.assertEqual(tcp_calls, [(local_port, "1.1.1.1", 443, verify.TCP_TIMEOUT)])
         self.assertEqual(udp_calls, [1080])
         self.assertEqual(https_calls, [local_port])
         self.assertEqual(speed_calls, [local_port])
-        # The agreed order: TCP, then UDP, then download, then HTTPS.
         self.assertEqual(stage_order, ["tcp", "udp", "download", "https"])
 
     def test_tcp_and_https_use_independent_concurrency_limits(self):
@@ -305,12 +289,10 @@ class VerifyPortRoutingTests(unittest.TestCase):
                 result = asyncio.run(verify.main())
 
         self.assertEqual(result, 0)
-        # TCP is cheap and unthrottled; HTTPS honours its own lower limit.
         self.assertEqual(peak["tcp"], 12)
         self.assertLessEqual(peak["https"], 2)
 
     def test_duplicate_endpoints_are_deduped_before_testing(self):
-        """Same server:port under different UUIDs must be tested once."""
         uris = [
             f"vless://00000000-0000-0000-0000-00000000000{i}@example.com:443"
             f"?security=tls#dup{i}"
@@ -330,25 +312,16 @@ class VerifyPortRoutingTests(unittest.TestCase):
             {ib["tag"].removeprefix("in-") for ib in deduped_config["inbounds"]},
             {record["id"] for record in kept},
         )
-        # Outbounds and route rules must be pruned with the inbounds, or
-        # sing-box refuses to start on dangling references.
-        self.assertEqual(len(deduped_config["outbounds"]), 3)  # 2 proxies + direct
+        self.assertEqual(len(deduped_config["outbounds"]), 3)
         self.assertEqual(len(deduped_config["route"]["rules"]), 2)
         self.assertEqual(
             {rule["inbound"][0].removeprefix("in-") for rule in deduped_config["route"]["rules"]},
             {record["id"] for record in kept},
         )
-        # The original config must not be mutated.
         self.assertEqual(len(config["inbounds"]), 5)
         self.assertEqual(len(config["route"]["rules"]), 5)
 
     def test_vless_config_with_unsupported_flow_is_rejected(self):
-        """A bad flow must not reach sing-box.
-
-        All configs share one sing-box process, so a single outbound with an
-        unrecognised flow (e.g. "xtls-rprx-vision-udp443") aborts startup and
-        the whole run yields zero configs.
-        """
         uri = (
             "vless://00000000-0000-0000-0000-000000000000@example.com:443"
             "?flow=xtls-rprx-vision-udp443&security=tls&sni=example.com#bad"
@@ -373,7 +346,6 @@ class VerifyPortRoutingTests(unittest.TestCase):
         self.assertEqual(outbound.get("flow", ""), "")
 
     def test_ws_path_with_bare_percent_is_rejected(self):
-        """A bare "%" path makes sing-box abort the shared process."""
         uri = (
             "vless://00000000-0000-0000-0000-000000000000@example.com:443"
             "?type=ws&path=/100%25bad&security=tls#badpath"
@@ -390,7 +362,6 @@ class VerifyPortRoutingTests(unittest.TestCase):
         self.assertEqual(outbound["transport"]["path"], "/ray")
 
     def test_inbound_tags_are_unique_across_many_configs(self):
-        """8-hex tags collided at scale, and duplicate tags abort sing-box."""
         uris = [
             f"vless://00000000-0000-0000-0000-00000000000{index}@example.com:443"
             f"?security=tls#cfg{index}"
@@ -402,11 +373,6 @@ class VerifyPortRoutingTests(unittest.TestCase):
         self.assertEqual(len(records), 1500)
 
     def test_ss_config_with_unknown_cipher_is_rejected(self):
-        """An unknown shadowsocks cipher must not reach sing-box.
-
-        "chacha20-poly1305" is not a sing-box 1.14 method; passing it through
-        aborts the shared process and zeroes the whole run.
-        """
         auth = base64.b64encode(b"chacha20-poly1305:secret").decode()
         uri = f"ss://{auth}@example.com:443#badcipher"
         with self.assertRaises(verify.UnsupportedConfig):
@@ -419,7 +385,6 @@ class VerifyPortRoutingTests(unittest.TestCase):
         self.assertEqual(outbound["method"], "aes-256-gcm")
 
     def test_ss_2022_cipher_with_wrong_key_length_is_rejected(self):
-        """2022-blake3 ciphers need a base64 PSK of an exact length."""
         auth = base64.b64encode(b"2022-blake3-aes-256-gcm:short").decode()
         uri = f"ss://{auth}@example.com:443#shortkey"
         with self.assertRaises(verify.UnsupportedConfig):
@@ -433,12 +398,6 @@ class VerifyPortRoutingTests(unittest.TestCase):
         self.assertEqual(outbound["method"], "2022-blake3-aes-256-gcm")
 
     def test_malformed_uri_does_not_abort_the_whole_config(self):
-        """One unparseable URI must not kill the run.
-
-        urlsplit raises a bare ValueError (e.g. "Invalid IPv6 URL") for some
-        entries in the upstream source; that used to propagate and zero the
-        entire run.
-        """
         good = (
             "vless://00000000-0000-0000-0000-000000000000@example.com:443"
             "?security=tls&sni=example.com#ok"
@@ -460,10 +419,6 @@ class VerifyPortRoutingTests(unittest.TestCase):
             return 1.0
 
         async def fake_speed(record, _worker_url, _token, _semaphore):
-            # The FIRST record is the fast one; the second is deliberately
-            # slow and must be dropped. Identify the fast one by the source
-            # config it came from, not by a hardcoded listen port, which the
-            # allocator no longer guarantees.
             passed = b"one:pass" in record["uri"].encode()
             return {
                 "ok": passed,

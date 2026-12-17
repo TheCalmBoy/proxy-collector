@@ -1,15 +1,3 @@
-"""Rolling union: the health index must survive a thin or skipped probe run.
-
-The probe measures whatever pool exists at its own cron moment and previously
-rewrote egress-health.json from scratch. When the pool churns (or GitHub
-skips the run that would have refreshed it), the index drifts out of sync
-with the feed and the worker's (server, port) join drops every config the
-index missed - the served subscription visibly shrank for hours.
-
-merge_previous_health() carries forward previously-measured rows that are
-still in this run's pool, always letting this run's measurements win.
-"""
-
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -56,7 +44,6 @@ class TestHealthUnion(unittest.TestCase):
         self.assertIs(merged["AAAA1111"]["stale"], True)
 
     def test_fresh_measurement_beats_stale_previous_row(self):
-        # The previous row claims US; this run re-measured and it's DE.
         stale = _prev("AAAA1111", hours_old=3)
         stale["configs"]["AAAA1111"]["primary_country"] = "US"
         measured = {"AAAA1111": _row("AAAA1111")}
@@ -67,8 +54,6 @@ class TestHealthUnion(unittest.TestCase):
         self.assertEqual("DE", merged["AAAA1111"]["primary_country"])
 
     def test_previous_row_left_the_pool_is_dropped(self):
-        # A config that is no longer in the pool is not in the feed either,
-        # so dropping its row is correct, not loss.
         merged, carried = probe_egress.merge_previous_health(
             _prev("GONE0001"), {}, pool_ids={"KEPT0002"}
         )
@@ -97,9 +82,6 @@ class TestHealthUnion(unittest.TestCase):
             self.assertEqual({"KEPT0002"}, set(merged))
 
     def test_carried_pre_muse_row_reads_muse_unknown(self):
-        # Rows published before the Muse signal carry a gemini field and no
-        # muse field. Carrying one forward must not crash, must not keep
-        # the old field, and must read Muse as unknown, not accessible.
         prev = _prev("OLDMUSE1")
         row = prev["configs"]["OLDMUSE1"]
         del row["muse"]
@@ -115,13 +97,12 @@ class TestHealthUnion(unittest.TestCase):
 
     def test_mixed_pool_keeps_both_fresh_and_carried_rows(self):
         prev = _prev("A1111111", "B2222222")
-        measured = {"A1111111": _row("A1111111")}  # re-measured this run
+        measured = {"A1111111": _row("A1111111")}
         merged, carried = probe_egress.merge_previous_health(
             prev, measured, pool_ids={"A1111111", "B2222222"}
         )
         self.assertEqual(1, carried)
         self.assertEqual(2, len(merged))
-        # Carried measurements keep their timestamp and are marked stale.
         expected = dict(prev["configs"]["B2222222"], stale=True)
         self.assertEqual(expected, merged["B2222222"])
 

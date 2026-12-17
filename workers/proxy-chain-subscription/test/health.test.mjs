@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { qualityScore } from "../src/index.js";
 
-// Two plain-text in-transit exits. plain http => never depends on the health index.
 const FEED = "http://1.2.3.4:8080#DE-1\nhttp://5.6.7.8:8080#NL-1\n";
 const ENTRY_URI =
   "vless://11111111-2222-3333-4444-555555555555@9.9.9.9:443?encryption=none&type=tcp&security=none#entry";

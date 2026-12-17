@@ -1,5 +1,3 @@
-
-// src/index.js
 var FFRAUD_ORIGIN = "https://api.ffraud.com";
 var CACHE_SECONDS = 6 * 60 * 60;
 var CACHE_SALT = "v1";

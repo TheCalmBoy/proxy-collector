@@ -69,11 +69,6 @@ class ParseProxyUriTests(unittest.TestCase):
         self.assertEqual(outbound["tls"]["server_name"], "front.example")
 
     def test_tls_blocks_are_enabled(self):
-        # Regression: sing-box 1.14 returns a NIL tls client for a tls block
-        # without enabled=true (NewClientWithOptions), and the first
-        # handshake then segfaults the whole sing-box process, killing all
-        # 352 local listeners (curl exit 7 across the entire probe run).
-        # Every scheme that carries a tls block must mark it enabled.
         uris = [
             "trojan://secret@example.com:443?sni=front.example#node",
             "vless://abcd@example.com:443?security=tls&sni=front.example&encryption=none#node",
@@ -94,9 +89,6 @@ class ParseProxyUriTests(unittest.TestCase):
             )
 
     def test_unknown_protocol_is_counted_not_guessed(self):
-        # hysteria2 used to be the example here because the probe carried its
-        # own stale parser copy; the shared parser supports it (Phase 1
-        # always did), so use a scheme no stage supports.
         with self.assertRaises(UnsupportedConfig):
             parse_proxy_uri("wireguard://password@example.com:443")
 

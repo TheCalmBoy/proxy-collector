@@ -1,17 +1,3 @@
-"""Tests for the country-consistency join.
-
-The whole point of the tool is a join between two documents whose ids are NOT
-the same function: the feed carries an 8-char fragment id and the health index
-keys on something else entirely. On live data their intersection is empty, so
-a fixture that keys both sides identically -- the default mistake -- makes the
-tool look correct while it reports 0 mismatches and 0 joins in production.
-
-These tests pin the two behaviours that must survive refactors:
-
-  1. the join is on (server, port), and it works when the ids are disjoint;
-  2. a disagreement is counted, not silently dropped.
-"""
-
 import importlib.util
 import json
 import tempfile
@@ -60,7 +46,6 @@ class TestIndexHealth(unittest.TestCase):
 
 class TestReport(unittest.TestCase):
     def test_counts_disjoint_id_disagreement(self):
-        # Feed fragment id and health key share nothing, exactly as on live data.
         feed = "trojan://pw@ge.example:443?sni=ge.example#DE-DC-AS0-FEED0001\n"
         health = {
             "configs": {
@@ -91,8 +76,6 @@ class TestReport(unittest.TestCase):
             self.assertEqual(cc.report(f, h, max_mismatch=0.10), 0)
 
     def test_unjoinable_feed_does_not_fail_the_run(self):
-        # 22/151 live configs never join. That is a known publication skew, not
-        # a country regression, so it must not be counted as a mismatch.
         feed = "trojan://pw@missing.example:443#DE-DC-AS0-FEED0001\n"
         health = {"configs": {"HEALTHKEY1": {"server": "other.example", "server_port": 443,
                                             "primary_country": "GB"}}}

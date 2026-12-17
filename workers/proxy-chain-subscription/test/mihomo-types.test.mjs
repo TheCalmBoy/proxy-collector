@@ -2,16 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mihomo } from "../src/index.js";
 
-// mihomo has no `socks` proxy type, only `socks5`, and it refuses the whole
-// profile when one proxy names a type it cannot build:
-//
-//   mihomo -t: level=error msg="proxy 74: unsupport proxy type: socks"
-//   configuration file test failed
-//
-// So a single SOCKS5 exit node made the entire subscription unloadable in every
-// client, which reads as "the subscription is broken", not "one node is bad".
-// Our parser and the sing-box emitter both call the protocol `socks`; only the
-// mihomo dialect differs.
 
 const socks = {
   type: "socks",
@@ -32,7 +22,6 @@ test("a socks5 node renders as `socks5`, which is the only spelling mihomo has",
 });
 
 test("the exact string mihomo rejects never reaches the profile", () => {
-  // `type: "socks"` is what produced "unsupport proxy type: socks".
   for (const proxy of [socks, { ...socks, username: undefined, password: undefined }])
     assert.doesNotMatch(yamlOf(proxy), /^    type: "socks"$/m);
 });
@@ -57,7 +46,6 @@ test("other proxy types pass through untouched", () => {
     const out = yamlOf(proxy);
     assert.match(out, new RegExp(`    type: "${proxy.type}"\\n`), proxy.type + " should pass through");
   }
-  // A node that already says socks5 stays socks5, not socks5socks5.
   assert.match(yamlOf({ ...socks, type: "socks5" }), /    type: "socks5"\n/);
 });
 

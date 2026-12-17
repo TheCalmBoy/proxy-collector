@@ -8,6 +8,7 @@
 - `dashboard/` holds the static pool dashboard copied into the published site.
 - `scripts/` contains maintainer commands, including the pinned Mihomo installer and `update_code_map.py`, which regenerates the mechanical fields of `CODE_MAP.json` (`--check` fails on drift and is enforced by the Python tests).
 - `.github/workflows/` contains the test, update, probe, and deployment workflows.
+- `docs/INVARIANTS.md` holds the measured rationale behind the pipeline's rules. Code carries no comments; durable why belongs there.
 
 ## Baseline check
 

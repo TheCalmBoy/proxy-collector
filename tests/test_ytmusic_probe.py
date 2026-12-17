@@ -1,5 +1,3 @@
-"""Bounded, informational YouTube Music reachability probe tests."""
-
 from __future__ import annotations
 
 import asyncio
@@ -112,9 +110,6 @@ class YouTubeMusicProbeTests(unittest.TestCase):
         self.assertNotIn("query-value", str(result))
 
     def test_blocked_region_requires_an_explicit_signature(self):
-        # This synthetic marker only exercises the classifier branch. No
-        # production region marker is configured because sampled US and RU
-        # pages did not expose a region-unavailable message.
         result, _, _ = _run_probe(
             _curl_result(status=200, body=b"TEST_ONLY_REGION_BLOCK_MARKER"),
             signatures=(re.compile("TEST_ONLY_REGION_BLOCK_MARKER"),),

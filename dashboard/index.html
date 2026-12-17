@@ -97,7 +97,7 @@
     const countryOf = (uri) => {
       const fragment = uri.split("#", 2)[1] || "";
       let name = fragment;
-      try { name = decodeURIComponent(fragment.replaceAll("+", " ")); } catch { /* retain the original label */ }
+      try { name = decodeURIComponent(fragment.replaceAll("+", " ")); } catch {}
       return /^([A-Z]{2})-/.exec(name)?.[1] || "Unknown";
     };
     try {
