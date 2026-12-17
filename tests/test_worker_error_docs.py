@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parent.parent
-WORKER = REPO / "workers/proxy-chain-subscription/index.js"
+WORKER = REPO / "workers/proxy-chain-subscription/src/index.js"
 ERROR_DOC = REPO / "docs/errors.md"
 
 

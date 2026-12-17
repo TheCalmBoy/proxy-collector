@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mihomo } from "../index.js";
+import { mihomo } from "../src/index.js";
 
 const entry = {
   type: "vless", name: "e", server: "1.2.3.4", port: 443, uuid: "u",

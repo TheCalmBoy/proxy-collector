@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../index.js";
+import worker from "../src/index.js";
 
 const FEED = [
   "trojan://trojpass@203.0.113.7:443?security=tls#DE-1",

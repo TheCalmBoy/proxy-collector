@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mihomo } from "../index.js";
+import { mihomo } from "../src/index.js";
 
 // mihomo has no `socks` proxy type, only `socks5`, and it refuses the whole
 // profile when one proxy names a type it cannot build:

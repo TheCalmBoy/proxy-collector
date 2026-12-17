@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import worker from "../index.js";
+import worker from "../src/index.js";
 
 const feedPath = process.argv[2];
 if (!feedPath) {

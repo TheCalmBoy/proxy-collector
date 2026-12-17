@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import worker from "../index.js";
+import worker from "../src/index.js";
 
 const feed = await readFile(new URL("../test/fixtures/mihomo-golden-feed.txt", import.meta.url), "utf8");
 globalThis.fetch = async (input) => {
