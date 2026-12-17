@@ -40,7 +40,7 @@ MAX_TIME = int(os.environ.get("PROBE_MAXTIME", "50"))
 CONC = int(os.environ.get("PROBE_CONC", str(verify.SPEED_CONCURRENCY)))
 
 # Sites chosen for how they treat the client, not for popularity:
-#   - strict IP reputation:  Google's CAPTCHA gate on the Gemini web app,
+#   - strict IP reputation:  Muse's challenge/region gate on muse.ai,
 #     YouTube's datacenter blocks
 #   - strict geography:     Spotify and ChatGPT are unavailable in some
 #     countries, so a 403 here is a geo signal, not a dead proxy
@@ -49,7 +49,7 @@ CONC = int(os.environ.get("PROBE_CONC", str(verify.SPEED_CONCURRENCY)))
 SITE_CHECKS = [
     ("example", "https://example.com/", "control"),
     ("youtube", "https://www.youtube.com/", "ip-reputation"),
-    ("gemini", "https://gemini.google.com/", "ip-reputation"),
+    ("muse", "https://muse.ai/", "geo + ip-reputation"),
     ("chatgpt", "https://chatgpt.com/", "geo + ip-reputation"),
     ("spotify", "https://open.spotify.com/", "geo + ip-reputation"),
 ]
@@ -210,7 +210,7 @@ async def main():
             ("+" if r["sites"][s]["reachable"] else "-") for s, _, _ in SITE_CHECKS)
         # The raw status has to be printable, not just the +/- summary: the
         # summary collapses a 200 and a 403 into the same '+', which is exactly
-        # the distinction the GEMINI X flag is built on. Earlier runs recorded
+        # the distinction the Muse blocked flag is built on. Earlier runs recorded
         # per-config status in diag-report.json only, and that artifact never
         # uploaded, so the matrix could not be rebuilt from the logs.
         codes = ",".join(
