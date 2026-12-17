@@ -6,7 +6,7 @@
 - `tests/` and `run_tests.py` cover the Python pipeline.
 - `workers/` contains the Cloudflare subscription, egress, and heartbeat Workers.
 - `dashboard/` holds the static pool dashboard copied into the published site.
-- `scripts/` contains maintainer commands, including the pinned Mihomo installer.
+- `scripts/` contains maintainer commands, including the pinned Mihomo installer and `update_code_map.py`, which regenerates the mechanical fields of `CODE_MAP.json` (`--check` fails on drift and is enforced by the Python tests).
 - `.github/workflows/` contains the test, update, probe, and deployment workflows.
 
 ## Baseline check

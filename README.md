@@ -182,6 +182,12 @@ node workers/proxy-chain-subscription/scripts/render-mihomo-golden.mjs > workers
 CI runs `scripts/check.sh` in the `test` job on every push and pull request
 (`.github/workflows/test.yml`). Run the Worker tests locally with `node --test` as above.
 
+`CODE_MAP.json` mechanical fields (test lists, source sizes, Worker paths and
+limits, workflow set) are regenerated with
+`python3 scripts/update_code_map.py`; `--check` exits non-zero on drift and
+runs as part of the Python test suite, so update the map in the same change
+that adds, removes, or resizes a tracked source or test file.
+
 `workers/proxy-chain-subscription/scripts/verify-chain.sh` is the end-to-end check
 against a live Worker: it parses the rendered YAML, starts mihomo on it, fetches through
 the chain, and reports the egress country.
