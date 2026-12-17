@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSpeedIndex, friendlyExitName, museConfidenceBonus, qualityScore, rankScore } from "../src/index.js";
+import { buildSpeedIndex, friendlyExitName, qualityScore } from "../src/index.js";
 
 const health = (classification, extra = {}) => ({
   classification: { connection_type: "residential", ...classification },
@@ -134,39 +134,4 @@ test("risk label derives from median fraud when present", () => {
     },
   });
   assert.match(name, /Crit Resi/);
-});
-
-test("confidence bonus is centred so missing confidence is neutral", () => {
-  const base = health({ median_fraud_score: 10 });
-  assert.equal(museConfidenceBonus(base), 0);
-  assert.equal(museConfidenceBonus({ ...base, muse: { confidence: null } }), 0);
-  assert.equal(museConfidenceBonus({ ...base, muse: { confidence: 50 } }), 0);
-  assert.ok(museConfidenceBonus({ ...base, muse: { confidence: 100 } }) > 0);
-  assert.ok(museConfidenceBonus({ ...base, muse: { confidence: 0 } }) < 0);
-  assert.equal(rankScore(base, 20), qualityScore(base, 20));
-});
-
-test("rank score reorders close exits by confidence but cannot rescue a terrible one", () => {
-  const base = { median_fraud_score: 10 };
-  const confident = rankScore(
-    { ...health(base), muse: { status: "accessible", confidence: 95 } },
-    20,
-  );
-  const doubtful = rankScore(
-    { ...health(base), muse: { status: "accessible", confidence: 20 } },
-    20,
-  );
-  assert.ok(confident > doubtful);
-  const terribleConfident = rankScore(
-    {
-      ...health({ median_fraud_score: 100, connection_type: "datacenter" }),
-      muse: { status: "accessible", confidence: 100 },
-    },
-    1,
-  );
-  const strongDoubtful = rankScore(
-    { ...health({ median_fraud_score: 0 }), muse: { status: "accessible", confidence: 0 } },
-    50,
-  );
-  assert.ok(strongDoubtful > terribleConfident);
 });

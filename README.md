@@ -143,9 +143,10 @@ probe cycle applies it; clearing the variable restores the built-in
 default. The built-in list was last verified against the launch list on
 2026-12-17, with India excluded until muse.ai web eligibility there is
 confirmed; adding `IN` to the variable is the switch if that changes.
-Blocked exits are excluded from the automatic `Best` group,
-accessible exits are preferred there, and unknown exits fill it only when
-no accessible candidate exists.
+The Muse verdict is information only: it no longer gates or ranks the
+automatic groups, because an unauthenticated probe cannot observe the
+post-sign-in region check and the verdict was near-constant across
+exits.
 
 Beside the verdict, health and enriched rows carry `muse.confidence`, an
 integer 0-100 layered confidence score with a component breakdown in
@@ -182,16 +183,32 @@ single-source geo and never fails the probe. Signals also record the auth
 result, a sha256 fingerprint prefix and byte count of the bounded muse.ai
 body (never the body itself), any embedded country/locale tokens, ASN and
 timezone evidence, and median muse.ai timings, so page variants and
-signal drift are detectable across cycles. Within each Muse tier, `Best`
-ordering adds a centred confidence bonus of
-`(confidence - 50) / 100 * 0.6` to the quality score, enough to reorder
-close exits without letting confidence rescue a poor exit or promote an
-unknown or blocked exit over an accessible one. `Best` selection also
-prefers diversity: at most 3 of its 10 exits share one ASN and at most 5
-share one measured country, so one provider's bad hour cannot empty the
-group. The caps are a preference, not a gate; when too few candidates
-survive them, remaining slots fill with the best remaining exits
-regardless of caps. Exits with no measured ASN are uncapped on that axis.
+signal drift are detectable across cycles.
+
+**Automatic groups.** Mihomo and sing-box profiles carry three
+url-test groups of ten exits each (xray gets equivalent extra
+balancers), listed in the root `Proxy` selector before the country
+groups; `Best` is the default route target and a group with fewer
+than two members is omitted. `Fast` ranks mostly by log-scaled
+measured speed (0.80 speed / 0.12 IP cleanliness / 0.08 latency), so
+top-tier speeds win and cleanliness only rewards. `Clean` ranks
+mostly by IP cleanliness (0.80 cleanliness / 0.12 speed / 0.08
+latency; cleanliness is inverted median fraud with residential,
+proxy/VPN/Tor-flag, and stability adjustments) and requires a known
+fraud score plus at least 2 MB/s so it stays usable. `Best` is the
+balanced mix (0.45 cleanliness / 0.40 speed / 0.15 latency) with a
+5 MB/s floor, so it is not speed-led and a pristine but slow exit
+cannot win it. Each group prefers diversity: at most 3 of its 10
+exits share one ASN and at most 5 share one measured country, so one
+provider's bad hour cannot empty the group. The caps are a
+preference, not a gate; when too few candidates survive them,
+remaining slots fill with the best remaining exits regardless of
+caps. Exits with no measured ASN are uncapped on that axis. Exits
+measured in sanctioned or heavily censored countries (BY, CN, CU,
+IR, KP, MM, RU, SY, TM, VE, including cross-border exits observed
+there) never enter these groups; they stay in their own country
+groups. Country groups themselves order exits by the quality score
+below, capped at 60 per country.
 
 Confidence also carries a bounded longitudinal adjustment from
 `egress-history.json`, the decayed per-exit and per-ASN record the probe
@@ -222,7 +239,7 @@ median speed and fraud, so one lucky round cannot promote it.
 
 Health rows carried from an earlier probe remain available for manual selection
 for at most 24 hours. They are labeled `Stale health` and are excluded from the
-automatic `Best` group; health documents older than 48 hours are ignored.
+automatic groups; health documents older than 48 hours are ignored.
 
 **Entrypoints and exits.** `entry64` is the hop that gets out of a filtered network; the
 Worker chains the feed's exits behind it with `dialer-proxy`. Every exit is rendered once
