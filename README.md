@@ -147,7 +147,9 @@ eligibility/geo 35 (reachable plus supported-country evidence, with full
 marks only when Cloudflare, ip-api, and ffraud country evidence agree),
 reputation 30 (median fraud, residential versus datacenter, proxy/VPN/Tor
 flag fractions, risk), reachability 20 (muse.ai page plus an
-unauthenticated `auth.meta.com` fetch; set `MUSE_AUTH_PROBE_URL` to
+unauthenticated `auth.meta.com` fetch, run only when the muse.ai
+verdict is accessible and cached per egress IP within a cycle, so
+configs sharing an exit fetch it once; set `MUSE_AUTH_PROBE_URL` to
 override), and performance/stability 15 (muse.ai time-to-first-byte,
 median latency, stable single-country/IP/ASN evidence). Caps then apply:
 region-unsupported and waitlist verdicts score at most 5, other blocked

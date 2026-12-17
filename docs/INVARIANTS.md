@@ -236,7 +236,13 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   bounded batches and rate-limit backoff; its failure degrades to
   single-source geo and must never fail the probe run. Best ordering
   applies confidence only inside the existing Muse tiers, centred so
-  missing confidence is neutral.
+  missing confidence is neutral. The auth fetch runs only after an
+  accessible muse.ai verdict, because for blocked and unknown verdicts
+  the verdict cap already binds below the auth cap, and it is cached per
+  egress IP within a cycle so configs sharing an exit fetch it once.
+  Skipped auth records reason `not_probed_muse_not_accessible`, earns
+  zero reachability points, and does not enter history auth counts, so
+  skipping it can never raise a non-accessible score.
 - Longitudinal history is aggregates with decay, never a second health
   index. `egress-history.json` carries per-exit and per-ASN verdict and
   auth counts decayed 0.97 per 30-minute cycle, a confidence EMA fed by
