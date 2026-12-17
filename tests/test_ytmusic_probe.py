@@ -191,6 +191,8 @@ class YouTubeMusicProbeTests(unittest.TestCase):
         health = {
             "AAA111": {
                 "scheme": "VLESS", "server": "EXIT.EXAMPLE.", "server_port": "443",
+                "primary_country": "US",
+                "classification": {"country": "US", "countries": ["US"]},
                 "muse": {"status": "accessible", "rounds": 1, "http_status": 200,
                          "final_host": "muse.ai", "final_path": "/"},
                 "ytmusic": {"status": "ok", "rounds": 1, "http_status": 200},

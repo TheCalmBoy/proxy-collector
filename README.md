@@ -107,19 +107,35 @@ response is marked private because entrypoint links can contain credentials.
 Other headers report pipeline state: `x-health-index` (`fresh` / `aged`),
 `x-health-join`, `x-health-age`, and `x-ech-mode`.
 
-The `Muse ✓` label means an unauthenticated request to muse.ai from the
-pipeline runner, through that exit, landed on a muse.ai page carrying the
-Muse app/landing signature. `Muse ✗` means Muse explicitly refused the
-exit: a 401/403, a challenge page, or an unavailable-region page. No label
-means the probe was inconclusive. The check proves the front door opened
-from that exit; it does not prove Muse will work with a subscriber's
-account, client session, or network. HTTP 429 is treated as rate-limited and
-unknown because probe volume or shared exits can cause it; transport
-failures, server errors, and unrecognised pages are also unknown rather
-than evidence of an IP block. Set `MUSE_PROBE_URL` to override the probe
-URL; the default is `https://muse.ai/`. Blocked exits are excluded from
-the automatic `Best` group, accessible exits are preferred there, and
-unknown exits fill it only when no accessible candidate exists.
+The `Muse ✓` label means two things together: an unauthenticated request
+to muse.ai from the pipeline runner, through that exit, landed on a
+muse.ai page carrying the Muse app/landing signature, and every country
+the exit was measured in is on the Muse supported-country list. Landing
+reachability alone is not enough, because the muse.ai homepage and sign-in
+form load from almost anywhere; the region block appears only after
+sign-in, as a waitlist screen saying Muse isn't available in your country
+or region yet. An exit that reaches muse.ai from an unsupported country is
+therefore `Muse ✗` with reason `region_unsupported` in the health data, as
+is an exit Muse explicitly refused: a 401/403, a challenge page, a
+waitlist page, or an unavailable-region page. No label means the probe was
+inconclusive, including a reachable exit with no measured country
+evidence. Even `Muse ✓` does not prove Muse will work with a subscriber's
+account, client session, or network; account-region and IP-reputation
+checks after sign-in cannot be probed unauthenticated. HTTP 429 is treated
+as rate-limited and unknown because probe volume or shared exits can cause
+it; transport failures, server errors, and unrecognised pages are also
+unknown rather than evidence of an IP block. Set `MUSE_PROBE_URL` to
+override the probe URL; the default is `https://muse.ai/`.
+
+The supported-country list is the launch list as of 2026-12-17: US, CA,
+MX, BR, GB, the 27 EU member states, CH, NO, IS, LI, JP, KR, TW, HK, SG,
+AU, NZ, AE, SA, QA, KW, OM, and BH. India is excluded by default because
+its launch was iPhone/WhatsApp-first and web eligibility is unconfirmed.
+Set `MUSE_SUPPORTED_COUNTRIES` to a comma-separated list of ISO country
+codes to replace the default set; an empty or invalid value falls back to
+the default. Blocked exits are excluded from the automatic `Best` group,
+accessible exits are preferred there, and unknown exits fill it only when
+no accessible candidate exists.
 
 Ranking reads typical rounds, not best ones. The probe publishes
 `median_fraud_score` and `median_speed_mb_s` beside the legacy minimum and

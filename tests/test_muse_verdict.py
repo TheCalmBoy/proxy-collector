@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
 
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
-from probe_egress import _muse_classify, _muse_summary, _muse_verdict  # noqa: E402
+from probe_egress import (  # noqa: E402
+    MUSE_SUPPORTED_COUNTRIES_DEFAULT,
+    _muse_classify,
+    _muse_summary,
+    _muse_supported_countries,
+    _muse_verdict,
+)
 
 APP_PAGE = "<html><head><title>Muse</title></head><body>app</body></html>"
 
@@ -53,6 +61,41 @@ class MuseClassifyTests(unittest.TestCase):
         for body in bodies:
             self.assertEqual(classify(body=body)["status"], "blocked", body)
 
+    def test_waitlist_wordings_are_blocked_with_waitlist_reason(self):
+        bodies = [
+            "You're on the waitlist. Muse isn't available in your country "
+            "or region yet",
+            "You\u2019re on the waitlist. Muse isn\u2019t available in your "
+            "country or region yet",
+            "Join the waitlist for Muse",
+            "Join the waitlist",
+            "You are on the waiting list for Muse in your region",
+        ]
+        for body in bodies:
+            v = classify(body=APP_PAGE + body)
+            self.assertEqual(v["status"], "blocked", body)
+            self.assertEqual(v["reason"], "waitlist", body)
+
+    def test_isnt_available_wording_is_blocked(self):
+        for body in (
+            "Muse isn't available in your country or region yet",
+            "Muse isn\u2019t available in your region yet",
+            "Muse is not available in your region",
+        ):
+            v = classify(body=APP_PAGE + body)
+            self.assertEqual(v["status"], "blocked", body)
+            self.assertEqual(v["reason"], "region_unsupported", body)
+
+    def test_blocked_reasons_distinguish_challenge_and_http(self):
+        self.assertEqual(
+            classify(body="Please complete the captcha")["reason"], "challenge"
+        )
+        self.assertEqual(classify(http_status=401)["reason"], "http_401")
+        self.assertEqual(classify(http_status=403)["reason"], "http_403")
+        self.assertEqual(
+            classify(final_path="/challenge/verify")["reason"], "challenge"
+        )
+
     def test_challenge_path_is_blocked(self):
         v = classify(final_path="/challenge/verify")
         self.assertEqual(v["status"], "blocked")
@@ -94,10 +137,45 @@ class MuseVerdictTests(unittest.TestCase):
         v = _muse_verdict([
             {"status": "accessible", "http_status": 200,
              "final_host": "muse.ai", "final_path": "/"},
-        ])
+        ], ["US"])
         self.assertEqual(v["status"], "accessible")
+        self.assertEqual(v["reason"], "reachable_supported")
         self.assertEqual(v["rounds"], 1)
         self.assertEqual(v["final_host"], "muse.ai")
+
+    def test_accessible_in_unsupported_country_is_blocked(self):
+        for country in ("MY", "VN", "ZA", "AR", "UA", "IN", "my"):
+            v = _muse_verdict([{"status": "accessible", "http_status": 200}],
+                              [country])
+            self.assertEqual(v["status"], "blocked", country)
+            self.assertEqual(v["reason"], "region_unsupported", country)
+
+    def test_accessible_with_mixed_countries_is_blocked(self):
+        v = _muse_verdict([{"status": "accessible"}], ["US", "MY"])
+        self.assertEqual(v["status"], "blocked")
+        self.assertEqual(v["reason"], "region_unsupported")
+
+    def test_accessible_without_country_evidence_is_unknown(self):
+        for countries in (None, [], [None], [""], ["XX"], ["unknown"]):
+            v = _muse_verdict([{"status": "accessible", "http_status": 200}],
+                              countries)
+            self.assertEqual(v["status"], "unknown", countries)
+            self.assertEqual(v["reason"], "country_unknown", countries)
+
+    def test_blocked_stays_blocked_regardless_of_country(self):
+        for countries in (["US"], ["MY"], [], None):
+            v = _muse_verdict(
+                [{"status": "blocked", "reason": "waitlist"}], countries
+            )
+            self.assertEqual(v["status"], "blocked", countries)
+            self.assertEqual(v["reason"], "waitlist", countries)
+
+    def test_unknown_stays_unknown_and_keeps_reason(self):
+        v = _muse_verdict(
+            [{"status": "unknown", "error": "transient_http_status"}], ["MY"]
+        )
+        self.assertEqual(v["status"], "unknown")
+        self.assertEqual(v["reason"], "transient_http_status")
 
     def test_blocked_wins_over_accessible(self):
         v = _muse_verdict([{"status": "accessible"}, {"status": "blocked"}])
@@ -121,7 +199,7 @@ class MuseVerdictTests(unittest.TestCase):
             {"status": "unknown", "http_status": 429},
             {"status": "accessible", "http_status": 200,
              "final_host": "muse.ai", "final_path": "/"},
-        ])
+        ], ["DE"])
         self.assertEqual(v["status"], "accessible")
         self.assertEqual(v["rounds"], 1, "only the answered rounds count")
 
@@ -142,7 +220,79 @@ class MuseSummaryTests(unittest.TestCase):
                         "final_host": "muse.ai", "final_path": "/"}}
         v = _muse_summary(row)
         self.assertEqual(v["status"], "blocked")
+        self.assertEqual(v["reason"], "http_403")
         self.assertEqual(v["http_status"], 403)
+
+    def test_carried_accessible_row_is_regated_by_country(self):
+        muse = {"status": "accessible", "rounds": 1, "http_status": 200,
+                "final_host": "muse.ai", "final_path": "/"}
+        supported = {"muse": dict(muse), "primary_country": "us",
+                     "classification": {"country": "US", "countries": ["US"]}}
+        v = _muse_summary(supported)
+        self.assertEqual(v["status"], "accessible")
+        self.assertEqual(v["reason"], "reachable_supported")
+
+        unsupported = {"muse": dict(muse), "primary_country": "MY",
+                       "classification": {"country": "MY",
+                                          "countries": ["MY"]}}
+        v = _muse_summary(unsupported)
+        self.assertEqual(v["status"], "blocked")
+        self.assertEqual(v["reason"], "region_unsupported")
+
+        mixed = {"muse": dict(muse), "primary_country": None,
+                 "classification": {"country": None,
+                                    "countries": ["US", "VN"]}}
+        self.assertEqual(_muse_summary(mixed)["status"], "blocked")
+
+        no_evidence = {"muse": dict(muse), "primary_country": None,
+                       "classification": {"country": None, "countries": []}}
+        v = _muse_summary(no_evidence)
+        self.assertEqual(v["status"], "unknown")
+        self.assertEqual(v["reason"], "country_unknown")
+
+    def test_regating_is_idempotent(self):
+        row = {"muse": {"status": "accessible", "rounds": 1,
+                        "http_status": 200, "final_host": "muse.ai",
+                        "final_path": "/"},
+               "primary_country": "ZA",
+               "classification": {"country": "ZA", "countries": ["ZA"]}}
+        once = _muse_summary(row)
+        twice = _muse_summary({**row, "muse": once})
+        self.assertEqual(once, twice)
+        self.assertEqual(twice["status"], "blocked")
+
+
+class MuseSupportedCountriesTests(unittest.TestCase):
+    def test_default_set_contents(self):
+        for code in ("US", "GB", "DE", "FR", "CH", "JP", "SG", "AU", "AE"):
+            self.assertIn(code, MUSE_SUPPORTED_COUNTRIES_DEFAULT)
+        for code in ("IN", "MY", "VN", "ZA", "AR", "UA", "CN", "RU"):
+            self.assertNotIn(code, MUSE_SUPPORTED_COUNTRIES_DEFAULT)
+        eu = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR",
+              "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL",
+              "PL", "PT", "RO", "SK", "SI", "ES", "SE"}
+        self.assertTrue(eu.issubset(MUSE_SUPPORTED_COUNTRIES_DEFAULT))
+
+    def test_env_override_replaces_default(self):
+        with mock.patch.dict(os.environ,
+                             {"MUSE_SUPPORTED_COUNTRIES": "in, my ,US"}):
+            self.assertEqual(
+                _muse_supported_countries(), frozenset({"IN", "MY", "US"})
+            )
+            v = _muse_verdict([{"status": "accessible"}], ["IN"])
+            self.assertEqual(v["status"], "accessible")
+            v = _muse_verdict([{"status": "accessible"}], ["DE"])
+            self.assertEqual(v["status"], "blocked")
+
+    def test_invalid_or_empty_override_falls_back_to_default(self):
+        for raw in ("", "  ", "USA", "US,XX", "U1", ","):
+            with mock.patch.dict(os.environ,
+                                 {"MUSE_SUPPORTED_COUNTRIES": raw}):
+                self.assertEqual(
+                    _muse_supported_countries(),
+                    MUSE_SUPPORTED_COUNTRIES_DEFAULT,
+                    raw,
+                )
 
 
 if __name__ == "__main__":

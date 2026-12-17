@@ -310,21 +310,140 @@ MUSE_APP_SIGNATURES = (
     re.compile(r"\bMuse\b[^<]{0,80}\bpersonal (?:AI )?agent\b", re.IGNORECASE),
 )
 MUSE_BLOCKED_SIGNATURES = (
-    re.compile(r"\bcaptcha\b", re.IGNORECASE),
-    re.compile(r"verify (?:that )?you are (?:a )?human", re.IGNORECASE),
-    re.compile(r"are you a robot", re.IGNORECASE),
-    re.compile(r"challenge-platform|cf-chl|_cf_chl", re.IGNORECASE),
-    re.compile(r"<title[^>]*>\s*just a moment", re.IGNORECASE),
-    re.compile(r"\baccess denied\b", re.IGNORECASE),
-    re.compile(
-        r"(?:not available|unavailable) in your (?:country|region)",
-        re.IGNORECASE,
+    ("waitlist", re.compile(r"\bjoin the waitlist\b", re.IGNORECASE)),
+    (
+        "waitlist",
+        re.compile(r"\byou(?:['\u2019]re| are) on the waitlist\b", re.IGNORECASE),
     ),
-    re.compile(
-        r"(?:country|region) is not (?:supported|available)", re.IGNORECASE
+    (
+        "waitlist",
+        re.compile(
+            r"\bwaiting list\b[^<]{0,80}\b(?:muse|country|region)\b",
+            re.IGNORECASE,
+        ),
     ),
-    re.compile(r"service is not available", re.IGNORECASE),
+    (
+        "waitlist",
+        re.compile(
+            r"\b(?:muse|country|region)\b[^<]{0,80}\bwaiting list\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "region_unsupported",
+        re.compile(
+            r"(?:isn['\u2019]t|is not|not)\s+(?:yet\s+)?available\s+in\s+your\s+"
+            r"(?:country|region)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "region_unsupported",
+        re.compile(r"\bunavailable in your (?:country|region)\b", re.IGNORECASE),
+    ),
+    (
+        "region_unsupported",
+        re.compile(
+            r"(?:country|region) is not (?:supported|available)", re.IGNORECASE
+        ),
+    ),
+    ("challenge", re.compile(r"\bcaptcha\b", re.IGNORECASE)),
+    (
+        "challenge",
+        re.compile(r"verify (?:that )?you are (?:a )?human", re.IGNORECASE),
+    ),
+    ("challenge", re.compile(r"are you a robot", re.IGNORECASE)),
+    ("challenge", re.compile(r"challenge-platform|cf-chl|_cf_chl", re.IGNORECASE)),
+    ("challenge", re.compile(r"<title[^>]*>\s*just a moment", re.IGNORECASE)),
+    ("access_denied", re.compile(r"\baccess denied\b", re.IGNORECASE)),
+    (
+        "service_unavailable",
+        re.compile(r"service is not available", re.IGNORECASE),
+    ),
 )
+MUSE_SUPPORTED_COUNTRIES_DEFAULT = frozenset({
+    "US", "CA", "MX", "BR", "GB",
+    "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE",
+    "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT",
+    "RO", "SK", "SI", "ES", "SE",
+    "CH", "NO", "IS", "LI", "JP", "KR", "TW", "HK", "SG", "AU", "NZ",
+    "AE", "SA", "QA", "KW", "OM", "BH",
+})
+MUSE_COUNTRY_PLACEHOLDERS = frozenset({"XX", "ZZ"})
+
+
+def _normalise_country(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    code = value.strip().upper()
+    if re.fullmatch(r"[A-Z]{2}", code) and code not in MUSE_COUNTRY_PLACEHOLDERS:
+        return code
+    return None
+
+
+def _muse_supported_countries() -> frozenset[str]:
+    raw = os.getenv("MUSE_SUPPORTED_COUNTRIES")
+    if raw is None:
+        return MUSE_SUPPORTED_COUNTRIES_DEFAULT
+    tokens = [token for token in re.split(r"[,\s]+", raw.strip()) if token]
+    codes = [_normalise_country(token) for token in tokens]
+    if not codes or any(code is None for code in codes):
+        return MUSE_SUPPORTED_COUNTRIES_DEFAULT
+    return frozenset(code for code in codes if code is not None)
+
+
+def _muse_country_evidence(row: dict[str, Any] | None) -> list[str]:
+    values: list[Any] = []
+    if isinstance(row, dict):
+        values.append(row.get("primary_country"))
+        classification = row.get("classification")
+        if isinstance(classification, dict):
+            values.append(classification.get("country"))
+            countries = classification.get("countries")
+            if isinstance(countries, (list, tuple, set)):
+                values.extend(countries)
+            elif countries is not None:
+                values.append(countries)
+    evidence: list[str] = []
+    for value in values:
+        code = _normalise_country(value)
+        if code is not None and code not in evidence:
+            evidence.append(code)
+    return evidence
+
+
+def _muse_gate(
+    verdict: dict[str, Any], countries: list[Any] | tuple[Any, ...] | None
+) -> dict[str, Any]:
+    gated = dict(verdict)
+    status = gated.get("status")
+    if status == "accessible":
+        evidence = [
+            code
+            for code in (_normalise_country(value) for value in countries or [])
+            if code is not None
+        ]
+        if not evidence:
+            gated["status"] = "unknown"
+            gated["reason"] = "country_unknown"
+        elif any(code not in _muse_supported_countries() for code in evidence):
+            gated["status"] = "blocked"
+            gated["reason"] = "region_unsupported"
+        else:
+            gated["reason"] = "reachable_supported"
+    elif status == "blocked":
+        if not gated.get("reason"):
+            http_status = gated.get("http_status")
+            gated["reason"] = (
+                f"http_{http_status}" if http_status in (401, 403) else "blocked"
+            )
+    else:
+        gated["status"] = "unknown"
+        if not gated.get("reason"):
+            gated["reason"] = gated.get("error") or (
+                "not_probed" if not gated.get("rounds") else "unknown"
+            )
+    return gated
 MUSE_BLOCKED_PATH_SIGNATURE = re.compile(
     r"/(?:challenge|captcha|blocked|unavailable|not-available|region-unavailable)"
     r"(?:/|$|[-_])",
@@ -348,21 +467,43 @@ def _muse_classify(
     }
 
     if http_status == 429 or 500 <= http_status <= 599:
-        return {**result, "status": "unknown", "error": "transient_http_status"}
+        return {
+            **result,
+            "status": "unknown",
+            "error": "transient_http_status",
+            "reason": "transient_http_status",
+        }
 
     expected_body_cap = returncode == 63 and body_limit_reached
     if returncode != 0 and not expected_body_cap:
-        return {**result, "status": "unknown", "error": f"curl_exit_{returncode}"}
+        return {
+            **result,
+            "status": "unknown",
+            "error": f"curl_exit_{returncode}",
+            "reason": f"curl_exit_{returncode}",
+        }
     if http_status == 0:
-        return {**result, "status": "unknown", "error": "no_status"}
+        return {
+            **result,
+            "status": "unknown",
+            "error": "no_status",
+            "reason": "no_status",
+        }
 
     if MUSE_BLOCKED_PATH_SIGNATURE.search(final_path):
-        return {**result, "status": "blocked"}
+        lowered_path = final_path.lower()
+        if "challenge" in lowered_path or "captcha" in lowered_path:
+            reason = "challenge"
+        elif "blocked" in lowered_path:
+            reason = "access_denied"
+        else:
+            reason = "region_unsupported"
+        return {**result, "status": "blocked", "reason": reason}
     if http_status in (401, 403):
-        return {**result, "status": "blocked"}
-    for signature in MUSE_BLOCKED_SIGNATURES:
+        return {**result, "status": "blocked", "reason": f"http_{http_status}"}
+    for reason, signature in MUSE_BLOCKED_SIGNATURES:
         if signature.search(body):
-            return {**result, "status": "blocked"}
+            return {**result, "status": "blocked", "reason": reason}
 
     is_muse_host = final_host == "muse.ai" or final_host.endswith(".muse.ai")
     if (
@@ -373,9 +514,15 @@ def _muse_classify(
         return {
             **result,
             "status": "accessible",
+            "reason": "reachable",
             "body_truncated": body_limit_reached,
         }
-    return {**result, "status": "unknown", "error": "unrecognised_page"}
+    return {
+        **result,
+        "status": "unknown",
+        "error": "unrecognised_page",
+        "reason": "unrecognised_page",
+    }
 
 
 YTMUSIC_APP_SHELL_SIGNATURE = re.compile(
@@ -626,12 +773,20 @@ async def _speed_test(
 
     ok = bool(result.get("ip"))
 
-    muse: dict[str, Any] = {"status": "unknown", "error": "not_probed"}
+    muse: dict[str, Any] = {
+        "status": "unknown",
+        "error": "not_probed",
+        "reason": "not_probed",
+    }
     if ok and probe_muse:
         try:
             muse = await _muse_probe(record["port"])
         except Exception as exc:
-            muse = {"status": "unknown", "error": f"probe_exception_{type(exc).__name__}"}
+            muse = {
+                "status": "unknown",
+                "error": f"probe_exception_{type(exc).__name__}",
+                "reason": f"probe_exception_{type(exc).__name__}",
+            }
 
     ytmusic: dict[str, Any] = {"status": "unknown", "error": "not_probed"}
     if ok and probe_ytmusic:
@@ -674,30 +829,46 @@ async def _run_stability_check(records: list[dict[str, Any]]) -> list[dict[str, 
     return await asyncio.gather(*[check_one(r) for r in records])
 
 
-def _muse_verdict(history: list[dict[str, Any] | None]) -> dict[str, Any]:
+def _muse_verdict(
+    history: list[dict[str, Any] | None],
+    countries: list[Any] | tuple[Any, ...] | None = None,
+) -> dict[str, Any]:
     samples = [
         sample for sample in history
         if isinstance(sample, dict) and sample.get("error") != "not_probed"
     ]
-    statuses = [
-        sample.get("status")
-        for sample in samples
+    answered = [
+        sample for sample in samples
         if sample.get("status") in {"accessible", "blocked"}
     ]
-    if "blocked" in statuses:
+    blocked = [sample for sample in answered if sample.get("status") == "blocked"]
+    accessible = [
+        sample for sample in answered if sample.get("status") == "accessible"
+    ]
+    if blocked:
         status = "blocked"
-    elif "accessible" in statuses:
+        decisive = blocked[-1]
+    elif accessible:
         status = "accessible"
+        decisive = accessible[-1]
     else:
         status = "unknown"
-    latest = samples[-1] if samples else {}
-    return {
+        decisive = samples[-1] if samples else {}
+    reason = decisive.get("reason") or decisive.get("error")
+    if status == "blocked" and not reason:
+        http_status = decisive.get("http_status")
+        reason = f"http_{http_status}" if http_status in (401, 403) else "blocked"
+    elif status == "unknown" and not reason:
+        reason = "not_probed" if not samples else "unknown"
+    verdict = {
         "status": status,
-        "rounds": len(statuses),
-        "http_status": latest.get("http_status"),
-        "final_host": latest.get("final_host"),
-        "final_path": latest.get("final_path"),
+        "rounds": len(answered),
+        "http_status": decisive.get("http_status"),
+        "final_host": decisive.get("final_host"),
+        "final_path": decisive.get("final_path"),
+        "reason": reason,
     }
+    return _muse_gate(verdict, countries)
 
 
 def _muse_summary(row: dict[str, Any] | None) -> dict[str, Any]:
@@ -706,13 +877,15 @@ def _muse_summary(row: dict[str, Any] | None) -> dict[str, Any]:
         "accessible", "blocked", "unknown"
     }:
         return _muse_verdict([])
-    return {
+    verdict = {
         "status": muse["status"],
         "rounds": muse.get("rounds") if isinstance(muse.get("rounds"), int) else 0,
         "http_status": muse.get("http_status"),
         "final_host": muse.get("final_host"),
         "final_path": muse.get("final_path"),
+        "reason": muse.get("reason") or muse.get("error"),
     }
+    return _muse_gate(verdict, _muse_country_evidence(row))
 
 
 def _ytmusic_verdict(history: list[dict[str, Any] | None]) -> dict[str, Any]:
@@ -1225,7 +1398,9 @@ async def main() -> int:
             "server_port": record.get("server_port"),
             "classification": classification,
             "download_mb_s": round(avg_speed, 3),
-            "muse": _muse_verdict(muse_history.get(rid, [])),
+            "muse": _muse_verdict(
+                muse_history.get(rid, []), country_history.get(rid, [])
+            ),
             "ytmusic": _ytmusic_verdict(ytmusic_history.get(rid, [])),
             "ip_count": len(ips),
             "ip_history": list(ips),
