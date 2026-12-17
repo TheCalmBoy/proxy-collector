@@ -219,6 +219,24 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   signature in its own right. Account-region and reputation checks after
   sign-in remain unprobeable unauthenticated; the label claims reachable
   plus region-eligible, nothing more.
+- Muse confidence is layered inference, never a probability. The binary
+  verdict stays reachable-plus-region-eligible; confidence adds geo-source
+  consensus (Cloudflare history against a batched ip-api lookup and ffraud
+  country evidence), reputation flags the egress Worker already returned
+  (ASN, timezone, risk, proxy/VPN/Tor, connection type), an
+  unauthenticated auth-path fetch, page fingerprint and embedded
+  country/locale tokens, and muse.ai timing. Geo disagreement lowers
+  confidence without flipping the region gate, which stays on measured
+  country evidence; an eligibility conflict between sources caps harder
+  than a same-eligibility disagreement. Missing signals earn partial
+  credit only, caps keep blocked and unknown verdicts low no matter how
+  clean the other signals look, and carried rows recompute or cap their
+  stored confidence when re-gating flips the verdict, so a stale high
+  score cannot outlive its evidence. The ip-api lookup is best-effort with
+  bounded batches and rate-limit backoff; its failure degrades to
+  single-source geo and must never fail the probe run. Best ordering
+  applies confidence only inside the existing Muse tiers, centred so
+  missing confidence is neutral.
 - Ranking reads typical rounds, not best ones: median fraud, median speed,
   median and p95 latency. Nearest-rank p95 keeps the value an actually
   observed sample. No samples means no claim, never a fabricated zero.

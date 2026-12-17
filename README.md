@@ -137,6 +137,37 @@ the default. Blocked exits are excluded from the automatic `Best` group,
 accessible exits are preferred there, and unknown exits fill it only when
 no accessible candidate exists.
 
+Beside the verdict, health and enriched rows carry `muse.confidence`, an
+integer 0-100 layered confidence score with a component breakdown in
+`muse.signals`. It is an explainable inference score, not a probability and
+not signed-in proof: account-region and reputation checks after sign-in
+remain unobservable unauthenticated. Components sum to 100 before caps:
+eligibility/geo 35 (reachable plus supported-country evidence, with full
+marks only when Cloudflare, ip-api, and ffraud country evidence agree),
+reputation 30 (median fraud, residential versus datacenter, proxy/VPN/Tor
+flag fractions, risk), reachability 20 (muse.ai page plus an
+unauthenticated `auth.meta.com` fetch; set `MUSE_AUTH_PROBE_URL` to
+override), and performance/stability 15 (muse.ai time-to-first-byte,
+median latency, stable single-country/IP/ASN evidence). Caps then apply:
+region-unsupported and waitlist verdicts score at most 5, other blocked
+verdicts at most 20, unknown verdicts at most 40, a challenged or blocked
+auth path at most 45, geo-source disagreement at most 60 (50 when sources
+disagree about eligibility itself), and an embedded page country that is
+unsupported at most 45. Missing signals earn only partial component credit,
+so absent data can never produce a top score; old health rows without
+confidence read `null` and rank neutrally. The second geo source is a
+batched ip-api lookup of measured egress IPs (`IP_API_URL` overrides the
+endpoint, `MUSE_GEO_LOOKUP=off` disables it); lookup failure degrades to
+single-source geo and never fails the probe. Signals also record the auth
+result, a sha256 fingerprint prefix and byte count of the bounded muse.ai
+body (never the body itself), any embedded country/locale tokens, ASN and
+timezone evidence, and median muse.ai timings, so page variants and
+signal drift are detectable across cycles. Within each Muse tier, `Best`
+ordering adds a centred confidence bonus of
+`(confidence - 50) / 100 * 0.6` to the quality score, enough to reorder
+close exits without letting confidence rescue a poor exit or promote an
+unknown or blocked exit over an accessible one.
+
 Ranking reads typical rounds, not best ones. The probe publishes
 `median_fraud_score` and `median_speed_mb_s` beside the legacy minimum and
 maximum, plus `latency_ms_median`, `latency_ms_p95`, and `jitter_ms`

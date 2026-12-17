@@ -1018,8 +1018,19 @@ function qualityScore(health, stage3Speed = null) {
   return 1.5 * speedPart + residential - 1 * (risk / 100)
     + latencyPartOf(health.classification) - stabilityPenaltyOf(health);
 }
+var MUSE_CONFIDENCE_WEIGHT = 0.6;
+function museConfidenceBonus(health) {
+  const raw = health?.muse?.confidence;
+  const confidence = typeof raw === "number" && Number.isFinite(raw)
+    ? Math.max(0, Math.min(100, raw))
+    : 50;
+  return (confidence - 50) / 100 * MUSE_CONFIDENCE_WEIGHT;
+}
 function rankScore(health, stage3Speed = null) {
-  return qualityScore(health, stage3Speed);
+  const quality = qualityScore(health, stage3Speed);
+  if (quality < 0)
+    return quality;
+  return quality + museConfidenceBonus(health);
 }
 function scoreForProxy(proxy, healthById, endpointIndex, speedByEndpoint) {
   const health = resolveHealthFor({ proxy }, healthById, endpointIndex);
@@ -1027,7 +1038,7 @@ function scoreForProxy(proxy, healthById, endpointIndex, speedByEndpoint) {
     return -1;
   const key = endpointKeyOf(proxy.server, Number(proxy?.port ?? proxy?.server_port));
   const measured = speedByEndpoint ? Number(speedByEndpoint[key]) : NaN;
-  return rankScore(health, Number.isFinite(measured) && measured > 0 ? measured : null);
+  return qualityScore(health, Number.isFinite(measured) && measured > 0 ? measured : null);
 }
 var TOP_N = 10;
 var COUNTRY_CAP = 60;
@@ -1054,9 +1065,9 @@ function topQualityVariants(countries, healthById, speedByEndpoint = null, entri
         const health = resolveHealthFor({ proxy }, healthById, endpointIndex);
         const tier = museTier(health);
         if (!tier) continue;
-        const score = qualityScore(health, measured);
-        if (score >= 0)
-          keepCandidate(tier, { country, index, score });
+        const quality = qualityScore(health, measured);
+        if (quality >= 0)
+          keepCandidate(tier, { country, index, score: rankScore(health, measured) });
       }
     } else {
       for (const item of country.variants || []) {
@@ -1065,9 +1076,9 @@ function topQualityVariants(countries, healthById, speedByEndpoint = null, entri
         const health = resolveHealthFor(item, healthById, endpointIndex);
         const tier = museTier(health);
         if (!tier) continue;
-        const score = qualityScore(health, measured);
-        if (score >= 0)
-          keepCandidate(tier, { item, score });
+        const quality = qualityScore(health, measured);
+        if (quality >= 0)
+          keepCandidate(tier, { item, score: rankScore(health, measured) });
       }
     }
   }
@@ -1530,6 +1541,7 @@ export {
   endpointKeyOf,
   friendlyExitName,
   mihomo,
+  museConfidenceBonus,
   parseEch,
   qualityScore,
   rankScore,
