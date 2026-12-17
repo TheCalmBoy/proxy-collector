@@ -819,21 +819,44 @@ async def _auth_probe(proxy_port: int) -> dict[str, Any]:
     )
 
 
-async def _muse_probe(proxy_port: int) -> dict[str, Any]:
-    sample, auth = await asyncio.gather(
-        _bounded_page_probe(
-            proxy_port, MUSE_PROBE_URL, "MUSE", _muse_classify,
-            MUSE_MAX_BODY_BYTES,
-        ),
-        _auth_probe(proxy_port),
-        return_exceptions=True,
+async def _cached_auth_probe(
+    proxy_port: int,
+    egress_ip: str | None,
+    auth_cache: dict[str, asyncio.Task] | None,
+) -> dict[str, Any]:
+    if not egress_ip or auth_cache is None:
+        return await _auth_probe(proxy_port)
+    task = auth_cache.get(egress_ip)
+    if task is None:
+        task = asyncio.create_task(_auth_probe(proxy_port))
+        auth_cache[egress_ip] = task
+    return dict(await task)
+
+
+async def _muse_probe(
+    proxy_port: int,
+    egress_ip: str | None = None,
+    auth_cache: dict[str, asyncio.Task] | None = None,
+) -> dict[str, Any]:
+    sample = await _bounded_page_probe(
+        proxy_port, MUSE_PROBE_URL, "MUSE", _muse_classify,
+        MUSE_MAX_BODY_BYTES,
     )
-    if isinstance(sample, BaseException):
-        raise sample
-    if isinstance(auth, BaseException):
+    if sample.get("status") != "accessible":
+        sample["auth"] = {
+            "status": "unknown",
+            "reason": "not_probed_muse_not_accessible",
+            "http_status": None,
+            "final_host": None,
+            "final_path": None,
+        }
+        return sample
+    try:
+        auth = await _cached_auth_probe(proxy_port, egress_ip, auth_cache)
+    except Exception as exc:
         auth = {
             "status": "unknown",
-            "reason": f"probe_exception_{type(auth).__name__}",
+            "reason": f"probe_exception_{type(exc).__name__}",
             "http_status": None,
             "final_host": None,
             "final_path": None,
@@ -886,6 +909,7 @@ async def _speed_test(
     *,
     probe_muse: bool = True,
     probe_ytmusic: bool = True,
+    auth_cache: dict[str, asyncio.Task] | None = None,
 ) -> dict[str, Any]:
     config_lines = [
         f'proxy = "socks5h://127.0.0.1:{record["port"]}"',
@@ -937,7 +961,8 @@ async def _speed_test(
     }
     if ok and probe_muse:
         try:
-            muse = await _muse_probe(record["port"])
+            muse = await _muse_probe(
+                record["port"], result.get("ip"), auth_cache)
         except Exception as exc:
             muse = {
                 "status": "unknown",
@@ -1267,13 +1292,16 @@ def _update_egress_history(
                 - (float(adjustment) if isinstance(
                     adjustment, (int, float)) else 0.0),
                 0.0, 100.0)
+        auth_status = (
+            None if auth.get("reason") == "not_probed_muse_not_accessible"
+            else auth.get("status"))
         country = _normalise_country(row.get("primary_country"))
         last_ip = row.get("last_ip")
         ip_hash = (
             hashlib.sha256(str(last_ip).encode()).hexdigest()[:16]
             if last_ip else None)
         updated["exits"][rid] = _update_history_entry(
-            updated["exits"].get(rid), status, auth.get("status"),
+            updated["exits"].get(rid), status, auth_status,
             base_confidence, country, ip_hash, now)
         classification = row.get("classification") if isinstance(
             row.get("classification"), dict) else {}
@@ -1281,7 +1309,7 @@ def _update_egress_history(
         asn = asns[0] if asns else None
         if isinstance(asn, int) and not isinstance(asn, bool):
             updated["asns"][str(asn)] = _update_history_entry(
-                updated["asns"].get(str(asn)), status, auth.get("status"),
+                updated["asns"].get(str(asn)), status, auth_status,
                 base_confidence, country, None, now)
     updated = _prune_history(updated, now)
     return {"generated_at": now.isoformat(), **updated}
@@ -1378,12 +1406,15 @@ def _muse_confidence(row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     auth = muse.get("auth") if isinstance(muse.get("auth"), dict) else {}
     auth_status = auth.get("status")
     reachability = {"accessible": 12.0, "unknown": 4.0}.get(status, 0.0)
-    reachability += {
-        "reachable": 8.0,
-        "unknown": 3.0,
-        "challenged": 0.0,
-        "blocked": 0.0,
-    }.get(auth_status, 2.0)
+    if auth.get("reason") == "not_probed_muse_not_accessible":
+        reachability += 0.0
+    else:
+        reachability += {
+            "reachable": 8.0,
+            "unknown": 3.0,
+            "challenged": 0.0,
+            "blocked": 0.0,
+        }.get(auth_status, 2.0)
     reachability = _clamp(reachability, 0.0, 20.0)
 
     performance = _log_scale_points(
@@ -2228,7 +2259,8 @@ async def main() -> int:
         phase_started = time.monotonic()
         print(f"[t0] probe step started ({len(records)} configs)", flush=True)
         print("Running initial speed test via Worker...", flush=True)
-        first = await asyncio.gather(*(_speed_test(r, worker_url, worker_token, semaphore) for r in records))
+        auth_cache: dict[str, asyncio.Task] = {}
+        first = await asyncio.gather(*(_speed_test(r, worker_url, worker_token, semaphore, auth_cache=auth_cache) for r in records))
         ok = sum(1 for r in first if r.get("ok"))
         print(f"Initial: {ok}/{len(records)} returned an IP", flush=True)
         print(f"[t1] initial round done in {time.monotonic() - phase_started:.0f}s", flush=True)
@@ -2312,6 +2344,7 @@ async def main() -> int:
                 semaphore,
                 probe_muse=not first_by_id.get(record["id"], {}).get("ok", False),
                 probe_ytmusic=not first_by_id.get(record["id"], {}).get("ok", False),
+                auth_cache=auth_cache,
             )
             for record, _ in live
         ))
