@@ -156,16 +156,22 @@ eligibility/geo 35 (reachable plus supported-country evidence, with full
 marks only when Cloudflare, ip-api, and ffraud country evidence agree),
 reputation 30 (median fraud, residential versus datacenter, proxy/VPN/Tor
 flag fractions, risk), reachability 20 (muse.ai page plus an
-unauthenticated `auth.meta.com` fetch, run only when the muse.ai
-verdict is accessible and cached per egress IP within a cycle, so
-configs sharing an exit fetch it once; set `MUSE_AUTH_PROBE_URL` to
-override), and performance/stability 15 (muse.ai time-to-first-byte,
-median latency, stable single-country/IP/ASN evidence). Caps then apply:
+unauthenticated `auth.muse.ai` fetch recognised by sign-in page
+markers, run only when the muse.ai verdict is accessible and cached per
+egress IP within a cycle, so configs sharing an exit fetch it once; set
+`MUSE_AUTH_PROBE_URL` to override, and the generic 400 error page the
+`auth.meta.com` root serves unauthenticated still counts as the auth
+edge answering, with its own reason), and performance/stability 15
+(muse.ai time-to-first-byte, median latency, stable
+single-country/IP/ASN evidence; zero or negative timing samples read as
+missing, never as instant). Caps then apply:
 region-unsupported and waitlist verdicts score at most 5, other blocked
 verdicts at most 20, unknown verdicts at most 40, a challenged or blocked
-auth path at most 45, geo-source disagreement at most 60 (50 when sources
-disagree about eligibility itself), and an embedded page country that is
-unsupported at most 45. Missing signals earn only partial component credit,
+auth path at most 45, and geo-source disagreement at most 60 (50 when
+sources disagree about eligibility itself). Embedded page country/locale
+tokens are published for variant detection only and never cap the score:
+production showed them constant `US`/`en-US` on every exit, a page
+default rather than exit geography. Missing signals earn only partial component credit,
 so absent data can never produce a top score; old health rows without
 confidence read `null` and rank neutrally. The second geo source is a
 batched ip-api lookup of measured egress IPs (`IP_API_URL` overrides the
