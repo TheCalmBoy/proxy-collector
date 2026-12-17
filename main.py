@@ -18,6 +18,7 @@ import geoip2.database
 import requests
 from requests.adapters import HTTPAdapter
 from tools.endpoint_safety import resolve_public_endpoint
+from tools.proxy_uri import parse_endpoint, safe_b64decode
 from tools.source_retries import source_retry_policy
 
 
@@ -150,33 +151,6 @@ DNS_WARMUP_WORKERS = 32
 USER_AGENT = "proxy-collector/1.0 (+https://github.com/TheCalmBoy/proxy-collector)"
 
 
-# Protocols whose endpoint can normally be extracted from a URI using urlsplit().
-URI_SCHEMES = {
-    "vless",
-    "vmess",
-    "trojan",
-    "ss",
-    "ssr",
-    "socks",
-    "socks5",
-    "http",
-    "https",
-    "hysteria",
-    "hysteria2",
-    "hy2",
-    "tuic",
-    "anytls",
-    "wg",
-    "wireguard",
-}
-
-
-def safe_b64decode(value: str) -> bytes:
-    value = value.strip().replace("-", "+").replace("_", "/")
-    value += "=" * ((4 - len(value) % 4) % 4)
-    return base64.b64decode(value, validate=False)
-
-
 def decode_base64_feed(text: str) -> str:
     """Return a feed body as plain text, decoding a base64-only payload.
 
@@ -197,58 +171,6 @@ def decode_base64_feed(text: str) -> str:
         except Exception:
             return text
     return text
-
-
-def parse_vmess(uri: str) -> tuple[str | None, dict[str, Any] | None]:
-    try:
-        encoded = uri[len("vmess://") :].split("#", 1)[0]
-        data = json.loads(safe_b64decode(encoded).decode("utf-8", errors="strict"))
-        if not isinstance(data, dict):
-            return None, None
-
-        # `add` is the VMess server address. `host` may instead be a transport host.
-        host = data.get("add") or data.get("server")
-        if not host:
-            return None, data
-        return str(host).strip(), data
-    except Exception:
-        return None, None
-
-
-def parse_endpoint(uri: str) -> tuple[str | None, str | None]:
-    """Return (scheme, endpoint host) for a supported proxy URI."""
-    uri = uri.strip()
-    if not uri:
-        return None, None
-
-    if uri.lower().startswith("vmess://"):
-        host, _ = parse_vmess(uri)
-        return "vmess", host
-
-    try:
-        clean = uri.split("#", 1)[0]
-        parsed = urllib.parse.urlsplit(clean)
-        scheme = parsed.scheme.lower()
-        if scheme not in URI_SCHEMES:
-            return None, None
-
-        # urlsplit().hostname correctly handles userinfo, IPv6 brackets, etc.
-        host = parsed.hostname
-        if host:
-            return scheme, host
-
-        # A few unusual URI forms can put the endpoint in the path.
-        # Keep this conservative rather than guessing arbitrary text is a hostname.
-        if parsed.path and "@" in parsed.path:
-            candidate = parsed.path.rsplit("@", 1)[-1].split("/", 1)[0]
-            try:
-                return scheme, urllib.parse.urlsplit(f"//{candidate}").hostname
-            except ValueError:
-                return scheme, None
-    except ValueError:
-        return None, None
-
-    return scheme, None
 
 
 def is_public_ip(value: str) -> bool:

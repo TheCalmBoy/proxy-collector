@@ -2,7 +2,7 @@
 
 ## Layout
 
-- `main.py` and `tools/` collect, probe, verify, and publish the proxy pool.
+- `main.py` and `tools/` collect, probe, verify, and publish the proxy pool. `tools/proxy_uri.py` is the one shared proxy share-link parser; stages import it instead of carrying their own copies.
 - `tests/` and `run_tests.py` cover the Python pipeline.
 - `workers/` contains the Cloudflare subscription, egress, and heartbeat Workers.
 - `dashboard/` holds the static pool dashboard copied into the published site.

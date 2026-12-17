@@ -28,22 +28,19 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import unquote
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.proxy_uri import endpoint_host_port
+
 # The tag is the first dash-separated field of the URI fragment:
 #   <CC>-<RES|DC|UNKNOWN>-<AS>-<HEXID>
 TAG_RE = re.compile(r"^([A-Z]{2}|ZZ)-")
 
 # user:pass@host:port out of ss://, vmess://, vless://, trojan://
-ENDPOINT_RE = re.compile(r"^(?:ss|vmess|vless|trojan)://[^@]*@([^:/@]+):(\d+)")
+ENDPOINT_SCHEMES = frozenset({"ss", "vmess", "vless", "trojan"})
 
 
 def parse_endpoint(uri: str) -> tuple[str, int] | None:
-    match = ENDPOINT_RE.match(uri.split("#", 1)[0])
-    if not match:
-        return None
-    try:
-        return match.group(1).strip().lower(), int(match.group(2))
-    except ValueError:
-        return None
+    return endpoint_host_port(uri, ENDPOINT_SCHEMES)
 
 
 def load(feed_path: Path, health_path: Path) -> tuple[list[str], dict]:

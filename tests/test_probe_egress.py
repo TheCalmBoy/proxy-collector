@@ -24,7 +24,7 @@ class ParseProxyUriTests(unittest.TestCase):
     def test_vless_reality(self):
         outbound = parse_proxy_uri(
             "vless://user-id@example.com:443?security=reality&type=tcp&"
-            "sni=front.example&fp=chrome&pbk=public-key&sid=abcd&flow=xtls-rprx-vision#node"
+            "sni=front.example&fp=chrome&pbk=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&sid=abcd&flow=xtls-rprx-vision#node"
         )
         self.assertEqual(outbound["type"], "vless")
         self.assertEqual(outbound["flow"], "xtls-rprx-vision")
@@ -34,13 +34,13 @@ class ParseProxyUriTests(unittest.TestCase):
 
     def test_vless_reality_defaults_missing_fingerprint(self):
         outbound = parse_proxy_uri(
-            "vless://user-id@example.com:443?security=reality&pbk=public-key"
+            "vless://user-id@example.com:443?security=reality&pbk=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         )
         self.assertEqual(outbound["tls"]["utls"]["fingerprint"], "chrome")
 
     def test_vless_reality_replaces_unsupported_fingerprint(self):
         outbound = parse_proxy_uri(
-            "vless://user-id@example.com:443?security=reality&pbk=public-key&fp=unsafe"
+            "vless://user-id@example.com:443?security=reality&pbk=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&fp=unsafe"
         )
         self.assertEqual(outbound["tls"]["utls"]["fingerprint"], "chrome")
 
@@ -94,8 +94,11 @@ class ParseProxyUriTests(unittest.TestCase):
             )
 
     def test_unknown_protocol_is_counted_not_guessed(self):
+        # hysteria2 used to be the example here because the probe carried its
+        # own stale parser copy; the shared parser supports it (Phase 1
+        # always did), so use a scheme no stage supports.
         with self.assertRaises(UnsupportedConfig):
-            parse_proxy_uri("hysteria2://password@example.com:443")
+            parse_proxy_uri("wireguard://password@example.com:443")
 
     def test_builds_distinct_socks_inbounds_and_routes(self):
         links = [
