@@ -116,6 +116,7 @@ jobs:
           PREVIOUS_HEALTH: verify-output/previous-egress-health.json
           PREVIOUS_REJECTED: verify-output/previous-rejected-endpoints.json
           PREVIOUS_HISTORY: verify-output/previous-egress-history.json
+          MUSE_SUPPORTED_COUNTRIES: ${{ vars.MUSE_SUPPORTED_COUNTRIES }}
         run: |
           ulimit -n 65535 || echo "warning: could not raise fd limit"
           ulimit -n
