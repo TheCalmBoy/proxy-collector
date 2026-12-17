@@ -803,7 +803,10 @@ function mihomoProxyBlock(proxy, name, dialerProxy = void 0) {
   return lines.join("\n");
 }
 function* mihomoStreamChunks(entries, countries, healthById, speedByEndpoint = null, options = {}) {
-  const autoBest = topQualityVariants(countries, healthById || {}, speedByEndpoint, entries);
+  const groups = groupVariants(countries, healthById || {}, speedByEndpoint, entries);
+  const autoGroups = [["Best", groups.best], ["Fast", groups.fast], ["Clean", groups.clean]]
+    .filter(([, items]) => items.length > 1);
+  const urlTestGroup = (name, items) => [`  - name: ${yamlScalar(name)}`, "    type: url-test", "    url: http://www.gstatic.com/generate_204", "    interval: 300", "    tolerance: 50", "    lazy: true", "    proxies:", ...items.map((item) => `      - ${yamlScalar(item.name)}`)].join("\n") + "\n";
   yield ["# Generated proxy subscription", ...dnsLines(options.dns !== false), "proxies:"].join("\n") + "\n";
   for (const entry of entries) yield mihomoProxyBlock(entry.proxy, entry.tag) + "\n";
   for (const country of countries)
@@ -818,8 +821,8 @@ function* mihomoStreamChunks(entries, countries, healthById, speedByEndpoint = n
     const title = `${countryName(only.code)} ${countryFlag(only.code)}`.trim();
     yield [`  - name: ${yamlScalar(title)}`, "    type: select", "    proxies:"].join("\n") + "\n";
     for (const item of eachCountryVariant(only, entries)) yield `      - ${yamlScalar(item.name)}\n`;
-    if (autoBest.length > 1) {
-      yield [`  - name: ${yamlScalar("Best")}`, "    type: url-test", "    url: http://www.gstatic.com/generate_204", "    interval: 300", "    tolerance: 50", "    lazy: true", "    proxies:", ...autoBest.map((item) => `      - ${yamlScalar(item.name)}`)].join("\n") + "\n";
+    for (const [name, items] of autoGroups) yield urlTestGroup(name, items);
+    if (groups.best.length > 1) {
       yield ["rules:", ...LOCAL_DIRECT_RULES.map((rule) => `  - ${rule}`), "  - MATCH,Best"].join("\n") + "\n";
     } else {
       yield ["rules:", ...LOCAL_DIRECT_RULES.map((rule) => `  - ${rule}`), `  - MATCH,${title}`].join("\n") + "\n";
@@ -829,7 +832,7 @@ function* mihomoStreamChunks(entries, countries, healthById, speedByEndpoint = n
   if (countries.length > 1) {
     const groupTitle = (code) => `${countryName(code)} ${countryFlag(code)}`.trim();
     const root = [`  - name: ${yamlScalar("Proxy")}`, "    type: select", "    proxies:"];
-    if (autoBest.length > 1) root.push(`      - ${yamlScalar("Best")}`);
+    for (const [name] of autoGroups) root.push(`      - ${yamlScalar(name)}`);
     if (entries.length) root.push(`      - ${yamlScalar("EntryPoints")}`);
     for (const country of countries) root.push(`      - ${yamlScalar(groupTitle(country.code))}`);
     yield root.join("\n") + "\n";
@@ -837,8 +840,7 @@ function* mihomoStreamChunks(entries, countries, healthById, speedByEndpoint = n
       yield [`  - name: ${yamlScalar(groupTitle(country.code))}`, "    type: select", "    proxies:"].join("\n") + "\n";
       for (const item of eachCountryVariant(country, entries)) yield `      - ${yamlScalar(item.name)}\n`;
     }
-    if (autoBest.length > 1)
-      yield [`  - name: ${yamlScalar("Best")}`, "    type: url-test", "    url: http://www.gstatic.com/generate_204", "    interval: 300", "    tolerance: 50", "    lazy: true", "    proxies:", ...autoBest.map((item) => `      - ${yamlScalar(item.name)}`)].join("\n") + "\n";
+    for (const [name, items] of autoGroups) yield urlTestGroup(name, items);
     yield ["rules:", ...LOCAL_DIRECT_RULES.map((rule) => `  - ${rule}`), "  - MATCH,Proxy"].join("\n") + "\n";
     return;
   }
@@ -1018,19 +1020,63 @@ function qualityScore(health, stage3Speed = null) {
   return 1.5 * speedPart + residential - 1 * (risk / 100)
     + latencyPartOf(health.classification) - stabilityPenaltyOf(health);
 }
-var MUSE_CONFIDENCE_WEIGHT = 0.6;
-function museConfidenceBonus(health) {
-  const raw = health?.muse?.confidence;
-  const confidence = typeof raw === "number" && Number.isFinite(raw)
-    ? Math.max(0, Math.min(100, raw))
-    : 50;
-  return (confidence - 50) / 100 * MUSE_CONFIDENCE_WEIGHT;
+function clamp01(value) {
+  return Math.max(0, Math.min(1, value));
 }
-function rankScore(health, stage3Speed = null) {
-  const quality = qualityScore(health, stage3Speed);
-  if (quality < 0)
-    return quality;
-  return quality + museConfidenceBonus(health);
+function speedComponent(stage3Speed) {
+  const speed = Number(stage3Speed);
+  if (!Number.isFinite(speed) || speed <= 0)
+    return 0;
+  return clamp01(Math.log10(speed / 0.5) / Math.log10(200 / 0.5));
+}
+function flagFraction(classification, key) {
+  const value = Number(classification?.[key]);
+  return Number.isFinite(value) ? clamp01(value) : 0;
+}
+function cleanlinessComponent(health) {
+  const classification = health?.classification || {};
+  const fraud = fraudScoreOf(classification);
+  let score = fraud !== null ? 1 - clamp01(fraud / 100) : 0.5;
+  const type = String(classification.connection_type ?? health?.connection_type ?? "").toLowerCase();
+  if (/resi/.test(type))
+    score += 0.15;
+  else if (/data.?center|hosting/.test(type))
+    score -= 0.1;
+  score -= 0.25 * flagFraction(classification, "proxy_fraction");
+  score -= 0.2 * flagFraction(classification, "vpn_fraction");
+  score -= 0.35 * flagFraction(classification, "tor_fraction");
+  score -= 0.5 * stabilityPenaltyOf(health);
+  return clamp01(score);
+}
+function latencyComponent(health) {
+  return clamp01(latencyPartOf(health?.classification) + 0.5);
+}
+var GROUP_WEIGHTS = {
+  best: { speed: 0.4, cleanliness: 0.45, latency: 0.15 },
+  fast: { speed: 0.8, cleanliness: 0.12, latency: 0.08 },
+  clean: { speed: 0.12, cleanliness: 0.8, latency: 0.08 }
+};
+var BEST_MIN_SPEED_MB_S = 5;
+var CLEAN_MIN_SPEED_MB_S = 2;
+function groupScore(group, health, stage3Speed) {
+  const weights = GROUP_WEIGHTS[group];
+  return weights.speed * speedComponent(stage3Speed)
+    + weights.cleanliness * cleanlinessComponent(health)
+    + weights.latency * latencyComponent(health);
+}
+var RESTRICTED_COUNTRIES = new Set(["BY", "CN", "CU", "IR", "KP", "MM", "RU", "SY", "TM", "VE"]);
+function observedCountriesOf(health, country) {
+  const classification = health?.classification || {};
+  const values = [health?.primary_country, classification.country,
+    ...(Array.isArray(classification.countries) ? classification.countries : []),
+    country?.code];
+  return values.filter((value) => typeof value === "string")
+    .map((value) => value.trim().toUpperCase())
+    .filter((value) => /^[A-Z]{2}$/.test(value));
+}
+function isRestrictedExit(health, country) {
+  return observedCountriesOf(health, country)
+    .some((code) => RESTRICTED_COUNTRIES.has(code));
 }
 function scoreForProxy(proxy, healthById, endpointIndex, speedByEndpoint) {
   const health = resolveHealthFor({ proxy }, healthById, endpointIndex);
@@ -1059,12 +1105,12 @@ function bestCountryBucket(health, country) {
   const code = String(raw || "").trim().toUpperCase();
   return /^[A-Z]{2}$/.test(code) ? code : null;
 }
-function selectDiverseBest(scored) {
+function selectDiverse(scored, limit = TOP_N) {
   const picked = [];
   const asnCounts = new Map();
   const countryCounts = new Map();
   for (const candidate of scored) {
-    if (picked.length >= TOP_N)
+    if (picked.length >= limit)
       break;
     if (candidate.asn && (asnCounts.get(candidate.asn) || 0) >= BEST_ASN_CAP)
       continue;
@@ -1080,9 +1126,9 @@ function selectDiverseBest(scored) {
         (countryCounts.get(candidate.countryCode) || 0) + 1,
       );
   }
-  if (picked.length < TOP_N) {
+  if (picked.length < limit) {
     for (const candidate of scored) {
-      if (picked.length >= TOP_N)
+      if (picked.length >= limit)
         break;
       if (!picked.includes(candidate))
         picked.push(candidate);
@@ -1090,74 +1136,73 @@ function selectDiverseBest(scored) {
   }
   return picked;
 }
-function topQualityVariants(countries, healthById, speedByEndpoint = null, entries = []) {
+function collectCandidates(countries, healthById, speedByEndpoint) {
   const endpointIndex = buildEndpointIndex(healthById || {});
-  const tiers = { accessible: [], unknown: [] };
-  const keepCandidate = (tier, candidate) => {
-    const scored = tiers[tier];
-    let index = 0;
-    while (index < scored.length && scored[index].score >= candidate.score) index += 1;
-    if (index >= BEST_CANDIDATE_POOL) return;
-    scored.splice(index, 0, candidate);
-    if (scored.length > BEST_CANDIDATE_POOL) scored.pop();
-  };
-  const museTier = (health) => {
-    const status = health && typeof health.muse === "object" ? health.muse?.status : null;
-    return status === "accessible" ? "accessible" : status === "blocked" ? null : "unknown";
+  const candidates = [];
+  const consider = (country, item, index, proxy) => {
+    const measured = speedByEndpoint
+      ? Number(speedByEndpoint[endpointKeyOf(proxy?.server, Number(proxy?.port ?? proxy?.server_port))])
+      : NaN;
+    const speed = Number.isFinite(measured) && measured > 0 ? measured : null;
+    const health = resolveHealthFor(item || { proxy }, healthById, endpointIndex);
+    candidates.push({
+      country,
+      item,
+      index,
+      health,
+      speed,
+      quality: qualityScore(health, speed),
+      restricted: isRestrictedExit(health, country),
+      asn: bestAsnBucket(health),
+      countryCode: bestCountryBucket(health, country)
+    });
   };
   for (const country of countries) {
     if (!Array.isArray(country.variants) && Array.isArray(country.exits)) {
-      for (let index = 0; index < country.exits.length; index += 1) {
-        const proxy = country.exits[index];
-        const measured = speedByEndpoint ? speedByEndpoint[endpointKeyOf(proxy?.server, Number(proxy?.port ?? proxy?.server_port))] : null;
-        const health = resolveHealthFor({ proxy }, healthById, endpointIndex);
-        const tier = museTier(health);
-        if (!tier) continue;
-        const quality = qualityScore(health, measured);
-        if (quality >= 0)
-          keepCandidate(tier, {
-            country,
-            index,
-            score: rankScore(health, measured),
-            asn: bestAsnBucket(health),
-            countryCode: bestCountryBucket(health, country),
-          });
-      }
+      country.exits.forEach((proxy, index) => consider(country, null, index, proxy));
     } else {
-      for (const item of country.variants || []) {
-        const proxy = item.proxy || item;
-        const measured = speedByEndpoint ? speedByEndpoint[endpointKeyOf(proxy?.server, Number(proxy?.port ?? proxy?.server_port))] : null;
-        const health = resolveHealthFor(item, healthById, endpointIndex);
-        const tier = museTier(health);
-        if (!tier) continue;
-        const quality = qualityScore(health, measured);
-        if (quality >= 0)
-          keepCandidate(tier, {
-            item,
-            score: rankScore(health, measured),
-            asn: bestAsnBucket(health),
-            countryCode: bestCountryBucket(health, country),
-          });
-      }
+      for (const item of country.variants || [])
+        consider(country, item, null, item.proxy || item);
     }
   }
-  const scored = selectDiverseBest(
-    tiers.accessible.length ? tiers.accessible : tiers.unknown,
-  );
+  return candidates;
+}
+function expandCandidates(scored, entries, limit) {
   const top = [];
   for (const candidate of scored) {
     if (candidate.item) {
       top.push(candidate.item);
-      if (top.length === TOP_N) break;
+      if (top.length >= limit) break;
       continue;
     }
     for (const item of mihomoVariantsForExit(candidate.country, candidate.index, entries)) {
       top.push(item);
-      if (top.length === TOP_N) break;
+      if (top.length >= limit) break;
     }
-    if (top.length === TOP_N) break;
+    if (top.length >= limit) break;
   }
   return top;
+}
+function groupVariants(countries, healthById, speedByEndpoint = null, entries = []) {
+  const candidates = collectCandidates(countries, healthById, speedByEndpoint);
+  const eligible = candidates.filter((candidate) => candidate.quality >= 0 && !candidate.restricted);
+  const pick = (group, accept) => {
+    const scored = eligible
+      .filter(accept)
+      .map((candidate) => ({ ...candidate, score: groupScore(group, candidate.health, candidate.speed) }))
+      .sort((left, right) => right.score - left.score)
+      .slice(0, BEST_CANDIDATE_POOL);
+    return expandCandidates(selectDiverse(scored), entries, TOP_N);
+  };
+  return {
+    best: pick("best", (candidate) => candidate.speed >= BEST_MIN_SPEED_MB_S),
+    fast: pick("fast", () => true),
+    clean: pick("clean", (candidate) => candidate.speed >= CLEAN_MIN_SPEED_MB_S
+      && fraudScoreOf(candidate.health?.classification) !== null)
+  };
+}
+function topQualityVariants(countries, healthById, speedByEndpoint = null, entries = []) {
+  return groupVariants(countries, healthById, speedByEndpoint, entries).best;
 }
 function xrayConfig(entries, countries, scope, healthById, speedByEndpoint = null) {
   const outbounds = [];
@@ -1168,8 +1213,12 @@ function xrayConfig(entries, countries, scope, healthById, speedByEndpoint = nul
   const tags = [...variants.map((item) => item.name), ...entries.map((entry) => entry.tag)];
   const fallbackTag = variants[0]?.name || entries[0]?.tag || "direct";
   const poolTag = `pool-${scope}`;
-  const autoBest = topQualityVariants(countries, healthById || {}, speedByEndpoint);
-  const defaultSelector = autoBest.length > 1 ? autoBest.map((item) => item.name) : tags;
+  const groups = groupVariants(countries, healthById || {}, speedByEndpoint);
+  const defaultSelector = groups.best.length > 1 ? groups.best.map((item) => item.name) : tags;
+  const extraBalancers = [["pool-fast", groups.fast], ["pool-clean", groups.clean]]
+    .filter(([, items]) => items.length > 1)
+    .map(([tag, items]) => ({ tag, selector: items.map((item) => item.name), fallbackTag, strategy: { type: "leastPing" } }));
+  const observed = [...new Set([...defaultSelector, ...extraBalancers.flatMap((balancer) => balancer.selector)])];
   const config = {
     log: { loglevel: "warning" },
     remarks: safeName(`${scope} proxy subscription`, `${scope} subscription`),
@@ -1177,9 +1226,9 @@ function xrayConfig(entries, countries, scope, healthById, speedByEndpoint = nul
     outbounds,
     routing: {
       rules: [{ type: "field", inboundTag: ["local-socks"], balancerTag: poolTag }],
-      balancers: [{ tag: poolTag, selector: defaultSelector, fallbackTag, strategy: { type: "leastPing" } }]
+      balancers: [{ tag: poolTag, selector: defaultSelector, fallbackTag, strategy: { type: "leastPing" } }, ...extraBalancers]
     },
-    observatory: { subjectSelector: defaultSelector, probeUrl: "https://www.gstatic.com/generate_204", probeInterval: "5m", enableConcurrency: true }
+    observatory: { subjectSelector: observed, probeUrl: "https://www.gstatic.com/generate_204", probeInterval: "5m", enableConcurrency: true }
   };
   return JSON.stringify(config, null, 2) + "\n";
 }
@@ -1255,7 +1304,9 @@ function singboxOutbound(proxy, tag, detour = void 0) {
 }
 function singbox(entries, countries, healthById, speedByEndpoint = null) {
   const outbounds = [];
-  const autoBest = topQualityVariants(countries, healthById || {}, speedByEndpoint);
+  const groups = groupVariants(countries, healthById || {}, speedByEndpoint);
+  const autoGroups = [["Best", groups.best], ["Fast", groups.fast], ["Clean", groups.clean]]
+    .filter(([, items]) => items.length > 1);
   entries.forEach((entry) => outbounds.push(singboxOutbound(entry.proxy, entry.tag)));
   const groupNames = [];
   if (entries.length) {
@@ -1280,21 +1331,21 @@ function singbox(entries, countries, healthById, speedByEndpoint = null) {
     });
     outbounds.push({ type: "direct", tag: "direct" });
   } else {
-    const firstExitNode = countries.length ? countries[0].variants[0]?.name : void 0;
+    const proxyMembers = [...autoGroups.map(([name]) => name), ...groupNames];
     outbounds.push({
       type: "selector",
       tag: "Proxy",
-      outbounds: countries.flatMap((country) => country.variants.map((item) => item.name)),
-      ...firstExitNode ? { default: firstExitNode } : {}
+      outbounds: proxyMembers.length ? proxyMembers
+        : countries.flatMap((country) => country.variants.map((item) => item.tag || item.name)),
+      ...proxyMembers[0] ? { default: proxyMembers[0] } : {}
     });
     outbounds.push({ type: "direct", tag: "direct" });
   }
-  const autoTag = "Best";
-  if (autoBest.length > 1) {
+  for (const [name, items] of autoGroups) {
     outbounds.push({
       type: "urltest",
-      tag: autoTag,
-      outbounds: autoBest.map((item) => item.name),
+      tag: name,
+      outbounds: items.map((item) => item.tag || item.name),
       url: "http://www.gstatic.com/generate_204",
       interval: "5m",
       tolerance: 50,
@@ -1302,7 +1353,7 @@ function singbox(entries, countries, healthById, speedByEndpoint = null) {
       interrupt_exist_connections: false
     });
   }
-  const routeTarget = autoBest.length > 1 ? autoTag : countries.length === 1 ? countryName(countries[0].code) : "Proxy";
+  const routeTarget = groups.best.length > 1 ? "Best" : countries.length === 1 ? countryName(countries[0].code) : "Proxy";
   for (const outbound of outbounds) {
     if (["selector", "direct", "block", "dns", "urltest"].includes(outbound.type))
       continue;
@@ -1602,12 +1653,13 @@ export {
   endpointKeyOf,
   friendlyExitName,
   mihomo,
-  museConfidenceBonus,
+  groupVariants,
+  isRestrictedExit,
   parseEch,
   qualityScore,
-  rankScore,
   resolveHealth,
   resolveHealthFor,
   scoreForProxy,
+  singbox,
   topQualityVariants
 };

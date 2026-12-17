@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { friendlyExitName, qualityScore, topQualityVariants } from "../src/index.js";
+import { friendlyExitName, groupVariants, mihomo, qualityScore, singbox, topQualityVariants } from "../src/index.js";
 
 const proxy = { type: "vless", name: "US-RES-X-ABCDEF12", server: "1.1.1.1", port: 443 };
 const baseHealth = {
@@ -70,9 +70,10 @@ function bestFixture(specs) {
       server_port: 443,
       primary_country: spec.country ?? "US",
       classification: {
-        min_fraud_score: 10,
-        connection_type: "residential",
+        ...(spec.fraud === null ? {} : { median_fraud_score: spec.fraud ?? 10 }),
+        connection_type: spec.connection ?? "residential",
         country: spec.country ?? "US",
+        ...(spec.countries === undefined ? {} : { countries: spec.countries }),
         ...(spec.asn === undefined ? {} : { asns: [spec.asn] }),
       },
       ...(spec.status === undefined
@@ -85,60 +86,92 @@ function bestFixture(specs) {
   return { countries: [{ code: "US", variants }], healthById, speedByEndpoint };
 }
 
-test("Best excludes Muse-blocked exits even when they are fastest", () => {
+test("Muse-blocked exits are eligible for Best, Fast, and Clean", () => {
   const { countries, healthById, speedByEndpoint } = bestFixture([
     { name: "blocked-fast", status: "blocked", speed: 50 },
-    { name: "accessible-slow", status: "accessible", speed: 5 },
+    { name: "accessible-slow", status: "accessible", speed: 6 },
+    { name: "unknown-mid", status: "unknown", speed: 20 },
   ]);
-  const top = topQualityVariants(countries, healthById, speedByEndpoint);
-  assert.deepEqual(top.map((item) => item.name), ["accessible-slow"]);
+  const groups = groupVariants(countries, healthById, speedByEndpoint);
+  for (const items of [groups.best, groups.fast, groups.clean])
+    assert.ok(items.map((item) => item.name).includes("blocked-fast"));
+  assert.equal(groups.fast[0].name, "blocked-fast");
 });
 
-test("Best prefers accessible exits over faster unknown exits", () => {
+test("Fast prefers top speed despite a dirtier IP, cleanliness still breaks ties", () => {
   const { countries, healthById, speedByEndpoint } = bestFixture([
-    { name: "unknown-fast", status: "unknown", speed: 50 },
-    { name: "accessible-slow", status: "accessible", speed: 5 },
+    { name: "fast-dirty", speed: 150, fraud: 80 },
+    { name: "slow-clean", speed: 10, fraud: 0 },
+    { name: "fast-cleaner", speed: 150, fraud: 20 },
   ]);
-  const top = topQualityVariants(countries, healthById, speedByEndpoint);
-  assert.deepEqual(top.map((item) => item.name), ["accessible-slow"]);
+  const groups = groupVariants(countries, healthById, speedByEndpoint);
+  assert.deepEqual(groups.fast.map((item) => item.name),
+    ["fast-cleaner", "fast-dirty", "slow-clean"]);
 });
 
-test("Best falls back to unknown exits when none are accessible", () => {
+test("Clean prefers the cleanest IP despite slower speed, above its floor", () => {
   const { countries, healthById, speedByEndpoint } = bestFixture([
-    { name: "blocked-fast", status: "blocked", speed: 50 },
-    { name: "unknown-slow", status: "unknown", speed: 5 },
-    { name: "old-row", status: undefined, speed: 20 },
+    { name: "fast-dirty", speed: 150, fraud: 80 },
+    { name: "slow-clean", speed: 3, fraud: 0 },
+    { name: "glacial-clean", speed: 1, fraud: 0 },
+    { name: "unrated-fast", speed: 100, fraud: null },
   ]);
-  const top = topQualityVariants(countries, healthById, speedByEndpoint);
-  assert.deepEqual(top.map((item) => item.name), ["old-row", "unknown-slow"]);
+  const groups = groupVariants(countries, healthById, speedByEndpoint);
+  assert.deepEqual(groups.clean.map((item) => item.name),
+    ["slow-clean", "fast-dirty"]);
 });
 
-test("Best orders accessible exits by confidence within the tier", () => {
+test("Best balances cleanliness and speed and excludes below-floor speed", () => {
   const { countries, healthById, speedByEndpoint } = bestFixture([
-    { name: "doubtful", status: "accessible", confidence: 20, speed: 20 },
-    { name: "confident", status: "accessible", confidence: 95, speed: 20 },
-    { name: "unscored", status: "accessible", speed: 20 },
+    { name: "pristine-slow", speed: 4, fraud: 0 },
+    { name: "balanced", speed: 30, fraud: 10 },
+    { name: "fast-dirty", speed: 150, fraud: 90 },
   ]);
-  const top = topQualityVariants(countries, healthById, speedByEndpoint);
-  assert.deepEqual(top.map((item) => item.name), ["confident", "unscored", "doubtful"]);
+  const groups = groupVariants(countries, healthById, speedByEndpoint);
+  assert.deepEqual(groups.best.map((item) => item.name),
+    ["balanced", "fast-dirty"]);
+  assert.ok(groups.fast.map((item) => item.name).includes("pristine-slow"));
 });
 
-test("Confidence never promotes unknown or blocked exits over accessible ones", () => {
+test("Restricted-country exits are excluded from Best, Fast, and Clean", () => {
   const { countries, healthById, speedByEndpoint } = bestFixture([
-    { name: "unknown-confident", status: "unknown", confidence: 100, speed: 50 },
-    { name: "blocked-confident", status: "blocked", confidence: 100, speed: 50 },
-    { name: "accessible-doubtful", status: "accessible", confidence: 5, speed: 5 },
+    { name: "cn-fast-clean", speed: 200, fraud: 0, country: "CN" },
+    { name: "rainbow-ir", speed: 180, fraud: 0, country: "DE", countries: ["DE", "IR"] },
+    { name: "us-a", speed: 30, fraud: 10, country: "US" },
+    { name: "de-a", speed: 25, fraud: 10, country: "DE" },
   ]);
-  const top = topQualityVariants(countries, healthById, speedByEndpoint);
-  assert.deepEqual(top.map((item) => item.name), ["accessible-doubtful"]);
+  const groups = groupVariants(countries, healthById, speedByEndpoint);
+  for (const items of [groups.best, groups.fast, groups.clean]) {
+    const names = items.map((item) => item.name);
+    assert.ok(!names.includes("cn-fast-clean"));
+    assert.ok(!names.includes("rainbow-ir"));
+    assert.deepEqual([...names].sort(), ["de-a", "us-a"]);
+  }
 });
 
-test("Best is empty only when every candidate is blocked", () => {
-  const { countries, healthById, speedByEndpoint } = bestFixture([
-    { name: "blocked-a", status: "blocked", speed: 50 },
-    { name: "blocked-b", status: "blocked", speed: 20 },
-  ]);
-  assert.deepEqual(topQualityVariants(countries, healthById, speedByEndpoint), []);
+test("Mihomo and sing-box render Best, Fast, and Clean groups", () => {
+  const specs = [
+    { name: "exit-a", speed: 60, fraud: 5, country: "US", asn: 64501 },
+    { name: "exit-b", speed: 40, fraud: 15, country: "DE", asn: 64502 },
+    { name: "exit-c", speed: 20, fraud: 25, country: "FR", asn: 64503 },
+  ];
+  const { countries, healthById, speedByEndpoint } = bestFixture(specs);
+  countries.push({ code: "DE", variants: [countries[0].variants[1]] });
+  const yaml = mihomo([], countries, healthById, speedByEndpoint);
+  for (const group of ["Best", "Fast", "Clean"])
+    assert.match(yaml, new RegExp(`- name: "${group}"\\n    type: url-test`));
+  const root = yaml.split("proxy-groups:")[1];
+  assert.ok(root.indexOf('- "Best"') < root.indexOf('- "Fast"'));
+  assert.ok(root.indexOf('- "Fast"') < root.indexOf('- "Clean"'));
+  const config = JSON.parse(singbox([], countries, healthById, speedByEndpoint));
+  const byTag = Object.fromEntries(config.outbounds.map((outbound) => [outbound.tag, outbound]));
+  for (const group of ["Best", "Fast", "Clean"]) {
+    assert.equal(byTag[group].type, "urltest");
+    assert.ok(byTag[group].outbounds.length > 1);
+  }
+  assert.deepEqual(byTag.Proxy.outbounds.slice(0, 3), ["Best", "Fast", "Clean"]);
+  assert.equal(byTag.Proxy.default, "Best");
+  assert.equal(config.route.final, "Best");
 });
 
 test("Best caps one ASN at three exits when alternatives exist", () => {
@@ -179,11 +212,11 @@ test("Best fills remaining slots past the caps when candidates run out", () => {
   assert.deepEqual(names, specs.slice(0, 10).map((spec) => spec.name));
 });
 
-test("Missing ASN is uncapped and diversity never crosses Muse tiers", () => {
+test("Missing ASN is uncapped in Best diversity selection", () => {
   const specs = [];
   for (let i = 0; i < 10; i += 1)
     specs.push({ name: `no-asn-${i}`, status: "accessible", speed: 30 - i, country: ["US", "DE", "FR", "NL", "GB", "CA", "JP", "AU", "CH", "SE"][i] });
-  specs.push({ name: "unknown-fast", status: "unknown", speed: 50, asn: 64999, country: "IT" });
+  specs.push({ name: "unknown-fast", status: "unknown", speed: 5, asn: 64999, country: "IT" });
   const { countries, healthById, speedByEndpoint } = bestFixture(specs);
   const names = topQualityVariants(countries, healthById, speedByEndpoint)
     .map((item) => item.name);
