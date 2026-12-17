@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Egress quality statistics must describe the typical round, not the best.
-
-Ranking used to read the minimum fraud score and maximum speed, so one
-lucky round could label a dirty, slow exit as clean and fast. The
-classification now publishes medians and latency percentiles alongside
-the legacy best-case fields, and the dynamic-subgroup gate reads the
-medians. Empty histories must stay honest: no samples means no median
-fraud or latency claim, never a fabricated zero.
-"""
 
 import sys
 import unittest

@@ -1,20 +1,3 @@
-"""Egress listeners must be allocated outside the kernel's ephemeral range.
-
-The probe used to hardcode `PORT_BASE + len(records)`, which placed every
-SOCKS listener starting at 30000 while the kernel hands out ephemeral ports
-from 32768. When a listener lost that race the connection was refused, curl
-returned exit 7, and the proxy was published as dead.
-
-The symptom looked like a protocol bug - the published health data held
-100% shadowsocks and 0% of every other scheme - but it moved with file
-order, not with the protocols, and it survived a retry. A local sing-box run
-had a vless config answering HTTP 200 on the first try, which is what proved
-the protocols were never the problem.
-
-verify.py already solved this for itself with _pick_inbound_base. These tests
-pin the same guarantee for probe_egress.py.
-"""
-
 import json
 import sys
 import unittest
@@ -41,7 +24,6 @@ class InboundBaseAvoidsEphemeralRange(unittest.TestCase):
                 )
 
     def test_a_fully_blocked_host_still_returns_a_usable_base(self):
-        # Best effort by design: it must not raise and abort the run.
         with mock.patch.object(probe_egress, "_probe_range_free", mock.Mock(return_value=False)):
             base = probe_egress._pick_inbound_base(285)
         self.assertTrue(1000 < base < 32000, base)

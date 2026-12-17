@@ -1,16 +1,4 @@
 #!/usr/bin/env bash
-# Verify a proxy-chain subscription end to end, in the order the layers can fail.
-#
-#   SUB_URL='https://<worker>/sub?format=mihomo&entry64=...' ./scripts/verify-chain.sh
-#
-# Checks, in order:
-#   1. the subscription answers and reports its health-index state
-#   2. the emitted config parses in the real core
-#   3. the live chain actually carries traffic, and where the egress lands
-#   4. the core log carries no ECH resolution failure
-#
-# Exit codes: 0 all layers ok, 1 the config did not parse, 2 the chain did not
-# carry traffic, 3 an ECH resolution failure appears in the log.
 set -uo pipefail
 
 SUB_URL="${SUB_URL:?set SUB_URL to the subscription URL}"

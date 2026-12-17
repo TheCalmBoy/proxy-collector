@@ -1,19 +1,4 @@
 #!/usr/bin/env python3
-"""The Muse access flag must be able to say "I don't know".
-
-Probing muse.ai through an exit produces three genuinely different answers,
-and collapsing any two of them is a bug that shows up as a bad node being
-trusted:
-
-  accessible - muse.ai served its app/landing page from this exit
-  blocked    - an explicit rejection, challenge, or unavailable page
-  unknown    - rate limit, server error, transport failure, or a page we
-               do not recognise; we have no evidence either way
-
-The dangerous collapse is unknown -> accessible, which credits a node we
-never managed to check. The other dangerous collapse is accessible ->
-blocked on a transient failure, which would throw away working nodes.
-"""
 
 import sys
 import unittest
@@ -115,8 +100,6 @@ class MuseVerdictTests(unittest.TestCase):
         self.assertEqual(v["final_host"], "muse.ai")
 
     def test_blocked_wins_over_accessible(self):
-        # One round was refused. The user who meets that block has lost the
-        # node, so averaging it away would hide the only thing worth knowing.
         v = _muse_verdict([{"status": "accessible"}, {"status": "blocked"}])
         self.assertEqual(v["status"], "blocked")
         self.assertEqual(v["rounds"], 2)
@@ -145,8 +128,6 @@ class MuseVerdictTests(unittest.TestCase):
 
 class MuseSummaryTests(unittest.TestCase):
     def test_old_row_without_muse_field_reads_unknown(self):
-        # Health rows published before this signal existed must not crash
-        # the union or be credited with access nobody measured.
         v = _muse_summary({"classification": {"type": "stable"}})
         self.assertEqual(v["status"], "unknown")
         self.assertEqual(v["rounds"], 0)

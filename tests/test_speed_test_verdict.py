@@ -1,13 +1,3 @@
-"""Coverage for the real _speed_test body.
-
-tests/test_verify.py patches _speed_test out entirely, so the function's own
-logic was never executed by the suite. A missing result key therefore passed
-28 green tests and then raised KeyError on the first config of a real run,
-killing the whole job at Stage 3.
-
-These tests drive the real function with a stubbed curl subprocess, so the
-verdict logic is actually executed.
-"""
 import asyncio
 import os
 import unittest
@@ -19,7 +9,6 @@ from tools.verify import _speed_test
 
 
 class FakeProcess:
-    """Stands in for the curl subprocess _speed_test spawns."""
 
     def __init__(self, stdout: bytes, returncode: int = 0):
         self._stdout = stdout
@@ -47,7 +36,6 @@ class SpeedTestVerdict(unittest.TestCase):
         )
 
     def test_fast_transfer_is_accepted(self):
-        # 5 MB in 2.5s of transfer time = 2.0 MB/s, over the 1.0 MB/s floor.
         stdout = b"\n__SPEED_METRICS__5000000 1.0 3.5"
 
         async def scenario():
@@ -64,8 +52,6 @@ class SpeedTestVerdict(unittest.TestCase):
         self.assertIsNotNone(result["download_mb_s"])
 
     def test_slow_transfer_is_rejected_with_threshold_reason(self):
-        # 5 MB in 20s = 250 KB/s: fast enough to finish, under the 1.0 MB/s
-        # floor, and the reason must name the threshold rather than a timeout.
         stdout = b"\n__SPEED_METRICS__5000000 1.0 21.0"
 
         async def scenario():
@@ -80,12 +66,6 @@ class SpeedTestVerdict(unittest.TestCase):
         self.assertEqual(result["error"], "speed_below_threshold")
 
     def test_threshold_and_timeout_are_the_measured_values(self):
-        """Pins Stage 3's tuned numbers so a revert cannot pass unnoticed.
-
-        Both were set from a measured GitHub-runner distribution (min 0.402 /
-        p10 2.574 / median 2.820 MB/s across 59 published configs), not guessed.
-        Each stays env-tunable, so a bad night is a re-run, not a code change.
-        """
         self.assertEqual(verify.MIN_SPEED_MB_S, 1.0)
         self.assertEqual(verify.SPEED_MAX_TIME, 30)
         self.assertEqual(verify.SPEED_TEST_BYTES, 5_000_000)
@@ -100,7 +80,6 @@ class SpeedTestVerdict(unittest.TestCase):
                 importlib.reload(verify)
 
     def test_missing_metrics_are_rejected_not_raised(self):
-        """curl dying before write-out must yield a verdict, not an exception."""
         stdout = b"curl: (28) Operation timed out"
 
         async def scenario():
@@ -133,7 +112,6 @@ class SpeedTestVerdict(unittest.TestCase):
         self.assertEqual(result["error"], "worker_unauthorized")
 
     def test_result_always_has_every_key_the_caller_reads(self):
-        """Every key main() reads back must exist on all paths."""
         for stdout, rc in (
             (b"", 7),
             (b"garbage with no marker", 0),

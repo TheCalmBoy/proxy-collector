@@ -1,15 +1,3 @@
-"""Regression test for the DNS cache that dominated collector wall-clock.
-
-Run 36455487959 spent 632s between "Loaded 16652 unique config lines" and
-"Parsed 10533 entries". The culprit was resolve_host(): it called
-socket.getaddrinfo once per CONFIG, serially, and the four upstream feeds
-republish the same few thousand hostnames, so the same names were resolved
-thousands of times over.
-
-The cache must hold on both hits and misses -- a name that fails to resolve
-tries again forever otherwise, which is the same cost with extra steps.
-"""
-
 import importlib.util
 import socket
 import sys
@@ -18,13 +6,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-# main.py imports geoip2, which is a CI-only dependency. run_tests.py SKIPS a
-# module whose imports are missing, so without this stub the DNS cache test
-# would silently never run -- exactly the class of bug it exists to catch.
-# resolve_host() touches neither geoip2 nor requests, so a stub is safe here.
 if "geoip2" not in sys.modules:
-    # find_spec returns None for a missing top-level module; it does not raise.
-    # Check the RESULT, not just the exception, or the stub never installs.
     spec_found = None
     try:
         spec_found = importlib.util.find_spec("geoip2")
@@ -66,7 +48,6 @@ class TestResolveHostCache(unittest.TestCase):
         self.assertEqual(
             [c for c in self.calls if c == host].__len__(), 1, "cache did not hold"
         )
-        # Repeat calls must return the same answer, not just be faster.
         self.assertEqual(main.resolve_host(host), first)
 
     def test_failure_is_cached_too(self):

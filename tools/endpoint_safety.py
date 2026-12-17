@@ -1,5 +1,3 @@
-"""Resolve proxy endpoints safely before the probe process opens sockets."""
-
 from __future__ import annotations
 
 import ipaddress
@@ -18,7 +16,6 @@ _PREWARM_UNRESOLVED_LOCK = threading.Lock()
 
 
 def resolve_public_endpoint(host: str) -> str | None:
-    """Return a pinned public address, or None when this host is unresolved."""
     normalized = str(host or "").strip().strip("[]")
     with _PREWARM_UNRESOLVED_LOCK:
         if normalized in _PREWARM_UNRESOLVED:
@@ -28,12 +25,6 @@ def resolve_public_endpoint(host: str) -> str | None:
 
 @lru_cache(maxsize=16_384)
 def _resolve_public_endpoint(host: str) -> str | None:
-    """Return a globally routable address, or None for unsafe/unresolved hosts.
-
-    Reject the entire hostname if any DNS answer is not globally routable. The
-    caller pins the returned address into the probe config, preventing a second
-    DNS lookup from changing the destination between validation and connect.
-    """
     if not host or len(host) > 253 or not host.isascii():
         return None
     if any(len(label) > 63 for label in host.split(".")):
@@ -76,17 +67,10 @@ def _clear_resolution_cache() -> None:
         _PREWARM_UNRESOLVED.clear()
 
 
-# Preserve the cache-clear hook used by tests and local diagnostics.
 resolve_public_endpoint.cache_clear = _clear_resolution_cache
 
 
 def prewarm_public_endpoints(hosts: list[str], workers: int = 32) -> None:
-    """Resolve hosts concurrently, with a bounded wait and nonblocking shutdown.
-
-    DNS resolver calls cannot be cancelled safely once started. Workers are
-    daemon threads, and hosts still in flight at the overall deadline are
-    latched as unresolved so the later config-building pass will skip them.
-    """
     unique = sorted({str(host).strip() for host in hosts if host})
     if not unique:
         return
@@ -118,8 +102,6 @@ def prewarm_public_endpoints(hosts: list[str], workers: int = 32) -> None:
             try:
                 resolve_public_endpoint(host)
             except Exception:
-                # One resolver failure must not prevent the other hosts from
-                # using the remaining prewarm budget.
                 pass
             finally:
                 with completed_lock:

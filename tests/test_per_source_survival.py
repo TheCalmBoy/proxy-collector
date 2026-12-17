@@ -1,15 +1,3 @@
-"""Per-source counts must be FINAL survival, not pre-verification candidates.
-
-Caught a real bug: the collector's manifest reported
-per_source.published == per_source.candidates for every source, with overlap
-always 0. Both counters incremented over the same dedup pass, so "published"
-was a synonym for "candidate". The number looked like evidence about which
-sources matter and was actually evidence of nothing.
-
-The join lives in a sidecar (source_map.json) because output/all.txt must stay
-plain URIs -- the Worker reads the '#' fragment as display metadata.
-"""
-
 import copy
 import importlib.util
 import json
@@ -45,15 +33,6 @@ _VERIFY_SPEC.loader.exec_module(verify)
 
 
 def _tally(survivors, source_map):
-    """Per-source join, delegating to the production implementation.
-
-    This used to be a hand-copy of the loop in verify.py's main(). A copy can
-    drift from the original without any test noticing -- and the drift here
-    would be invisible by construction, since the test would keep passing
-    against its own stale twin. When the ranking moved out of main() into
-    _source_yield_rows(), the copy could no longer see the rates at all, so
-    the test now calls the real thing and exercises the real rule.
-    """
     per_source: dict[str, dict[str, int]] = {}
     for survivor in survivors:
         label = source_map.get(survivor["uri"].split("#", 1)[0], "unattributed")
@@ -66,7 +45,6 @@ def _tally(survivors, source_map):
 
 class TestPerSourceSurvival(unittest.TestCase):
     def test_survival_is_not_equal_to_candidate_count(self):
-        """The core regression: survived < candidates for every source."""
         source_map = {
             "vmess://a": "feedA",
             "vmess://b": "feedA",
@@ -82,7 +60,6 @@ class TestPerSourceSurvival(unittest.TestCase):
         self.assertEqual(tally["feedB"]["survived"], 1)
 
     def test_survivor_with_no_source_label_is_not_lost(self):
-        """A missing map entry must show up as unattributed, not vanish."""
         source_map = {"vmess://a": "feedA"}
         survivors = [{"uri": "vmess://a#US"}, {"uri": "vmess://zz#US"}]
         tally = _tally(survivors, source_map)
@@ -90,7 +67,6 @@ class TestPerSourceSurvival(unittest.TestCase):
         self.assertEqual(tally["unattributed"]["survived"], 1)
 
     def test_a_source_with_no_survivors_is_still_listed(self):
-        """A feed that contributed nothing must be visible as a zero row."""
         source_map = {"vmess://a": "feedA", "vmess://dead": "feedB"}
         tally = _tally([{"uri": "vmess://a#US"}], source_map)
         self.assertIn("feedB", tally)
@@ -98,13 +74,6 @@ class TestPerSourceSurvival(unittest.TestCase):
 
 
 class TestSourceYieldReporting(unittest.TestCase):
-    """The yield table has to make 'this feed is dead weight' legible.
-
-    On the 2026-09-29 run the raw counters read 256/1326, 30/5153 and
-    0/4502. Two numbers with no denominator let the 0/4502 row hide next to
-    the good one, even though that feed was 41% of the run's input for
-    nothing. These pin the rate and the warning that make it stand out.
-    """
 
     LIVE_RUN = {
         "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt":
@@ -144,7 +113,6 @@ class TestSourceYieldReporting(unittest.TestCase):
         self.assertIn("4502", warnings[0])
 
     def test_small_feed_with_zero_survivors_does_not_warn(self):
-        """A tiny unlucky feed is noise, not a verdict -- no warning."""
         rows = verify._source_yield_rows({
             "https://example.com/tiny.txt": {"candidates": 12, "survived": 0},
         })
@@ -157,25 +125,15 @@ class TestSourceYieldReporting(unittest.TestCase):
         self.assertFalse([r for r in rows if r.startswith("WARNING")])
 
     def test_source_map_is_written_from_records(self):
-        """The collector must emit the sidecar the join depends on."""
         import inspect
 
         source = inspect.getsource(main)
         self.assertIn("source_map.json", source)
 
     def test_collector_per_source_does_not_call_dedup_twice(self):
-        """Guard the old bug's shape: one dedup pass, one increment each.
-
-        The collector increments candidates for every record, and published only
-        when the base URI is new. If published is ever renamed back to a
-        pre-verification meaning, or the dedup check is removed, candidates and
-        published collapse onto each other again. This test keeps the two
-        counters structurally distinct in the collector's own output by
-        checking the invariant directly on synthetic records.
-        """
         records = [
             {"uri": "vmess://a#1", "source": "feedA"},
-            {"uri": "vmess://a#2", "source": "feedA"},  # same base, new fragment
+            {"uri": "vmess://a#2", "source": "feedA"},
             {"uri": "vless://b#1", "source": "feedB"},
         ]
         per_source_published: dict[str, int] = {}
@@ -201,12 +159,6 @@ class TestSourceYieldReporting(unittest.TestCase):
         )
 
     def test_collector_per_source_never_calls_the_dedup_column_published(self):
-        """The column that read published == candidates for every source.
-
-        'published' implied survival and described only dedup. Renaming it to
-        after_dedup is what stops the table being read as evidence for dropping
-        a feed; this test fails if the misleading name comes back.
-        """
         import inspect
 
         source = inspect.getsource(main)
@@ -220,13 +172,6 @@ class TestSourceYieldReporting(unittest.TestCase):
         )
 
     def test_sibling_map_resolves_beside_a_file_url_input(self):
-        """The join must not look under verify.py's own OUTPUT.
-
-        The collector writes output/source_map.json; verify.py's OUTPUT is
-        verify-output/. Reading OUTPUT/"source_map.json" always misses, so
-        every survivor silently becomes "unattributed" and the table looks
-        empty rather than wrong.
-        """
         import tempfile
         from unittest import mock
 
@@ -242,7 +187,6 @@ class TestSourceYieldReporting(unittest.TestCase):
             self.assertNotEqual(found.parent, verify.OUTPUT)
 
     def test_sibling_map_is_none_for_a_remote_feed(self):
-        """No sidecar for an http feed: attribution unknown, not invented."""
         from unittest import mock
 
         with mock.patch.object(verify, "SOURCE_URL", "https://example.com/c.txt"):

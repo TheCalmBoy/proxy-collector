@@ -1,15 +1,4 @@
 #!/usr/bin/env python3
-"""Publish only the configs that passed verification.
-
-The collector writes every config it scraped to output/, which is then
-published verbatim. That makes the verification pipeline decorative: the
-expensive four-stage check runs, writes verify-output/, and the result is
-never shipped. This rebuilds the published files from the verified subset
-instead, keeping the same layout main.py produces so clients see no
-difference.
-
-Kept as a script rather than inline in the workflow so it can be tested.
-"""
 import base64
 import json
 import math
@@ -31,8 +20,6 @@ DEFAULT_MIN_POOL_FRACTION = 0.5
 def load_records(path: Path) -> list[dict]:
     data = json.loads(path.read_text())
     records = data["configs"] if isinstance(data, dict) else data
-    # verify.py writes the speed gate under `stages.download` because this
-    # stage carries both throughput and latency.
     required_stages = ("tcp", "download", "https")
     return [
         record for record in records
@@ -41,13 +28,11 @@ def load_records(path: Path) -> list[dict]:
 
 
 def country_of(record: dict) -> str:
-    """Two-letter country code, or ZZ when it is missing or malformed."""
     code = (record.get("country") or "").strip().upper()[:2]
     return code if code.isalpha() else UNKNOWN_COUNTRY
 
 
 def write_list(name: str, lines: list[str]) -> None:
-    """Write plain and base64 mirrors, matching main.py's convention."""
     unique = sorted(set(lines))
     if not unique:
         Path(name).unlink(missing_ok=True)
@@ -61,7 +46,6 @@ def write_list(name: str, lines: list[str]) -> None:
 
 
 def passes_shrink_guard(records: list[dict]) -> bool:
-    """Reject a major pool shrink against the previous published feed."""
     try:
         minimum_fraction = float(os.environ.get(MIN_POOL_FRACTION_ENV, DEFAULT_MIN_POOL_FRACTION))
     except (TypeError, ValueError):
@@ -100,8 +84,6 @@ def main() -> int:
 
     records = load_records(VERIFIED)
     if not records:
-        # Publishing an empty database would break every consumer, and it
-        # also means verification broke, so fail loudly instead.
         print("no config passed verification; refusing to publish an empty database",
               file=sys.stderr)
         return 1
@@ -112,10 +94,6 @@ def main() -> int:
     for record in records:
         by_country[country_of(record)].append(record["uri"])
 
-    # main.py already wrote a countries/ dir covering every config it
-    # scraped, so that dir holds files for countries that verification just
-    # eliminated. Publish from a clean directory, or those stale files ship
-    # alongside the verified ones and clients read dead configs as live.
     countries_dir = OUTPUT / "countries"
     if countries_dir.exists():
         shutil.rmtree(countries_dir)
@@ -138,7 +116,6 @@ def main() -> int:
     }
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
-    # The stage data is the most useful artifact, so ship it too.
     (OUTPUT / "enriched-configs.json").write_text(
         json.dumps(json.loads(VERIFIED.read_text()), indent=2, ensure_ascii=False) + "\n"
     )

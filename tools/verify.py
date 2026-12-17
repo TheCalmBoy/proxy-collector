@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""
-Phase 1 Verification: Tiered proxy validation
-- Tier 1: TCP sanity check (1.5s)
-- Tier 2: 20 SOCKS CONNECT + 20 HTTPS GET requests (>=90% pass each)
-- Tier 3: 5 MB speed test via Cloudflare CDN (>=1.0 MB/s, 30s cap)
-Outputs: enriched-configs.json
-"""
 
 from __future__ import annotations
 
@@ -32,9 +25,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.endpoint_safety import prewarm_public_endpoints, resolve_public_endpoint
 from tools.proxy_uri import UnsupportedConfig, parse_proxy_uri
 
-# Config
-# Config. One curated upstream: it already aggregates ~19 sources and applies
-# its own verification, so adding a second feed only duplicates entries.
 SOURCE_URL = os.getenv(
     "SOURCE_URL",
     "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt",
@@ -44,18 +34,6 @@ WORKER_TOKEN = os.environ.get("WORKER_TOKEN", "")
 SING_BOX = os.getenv("SING_BOX", "sing-box")
 OUTPUT = Path(os.getenv("VERIFY_OUTPUT", "verify-output"))
 
-# Rejected-endpoint denylist. The probe (egress-health) only records CONFIRMED
-# rejects on this list: endpoints that returned egress IPs in the stability
-# window but rotated across countries or carried a high fraud score. The
-# worker drops those configs on the missing health row, and until now the
-# pipeline re-ran Stages 1-3 on them every 30 min only to have the probe
-# reject them again. The probe publishes `rejected-endpoints.json` to
-# gh-pages; this stage reads it and prunes the matching (server, port) BEFORE
-# any network testing. Entries carry a timestamp and a TTL so a rejected
-# endpoint ages out and gets re-tested instead of being blacklisted forever.
-# Deliberately NOT on this list: "no egress IP at all" - that conflates a dead
-# proxy with a saturated runner (exit-7 race), and writing a mass 48h denylist
-# from a flaky probe would shrink the pool for two days.
 REJECTED_ENDPOINTS_PATH = OUTPUT / "rejected-endpoints.json"
 REJECTED_ENDPOINTS_TTL_HOURS = float(
     os.getenv("VERIFY_REJECTED_TTL_HOURS", "48")
@@ -67,19 +45,6 @@ def load_rejected_endpoints(
     now: datetime | None = None,
     ttl_hours: float = REJECTED_ENDPOINTS_TTL_HOURS,
 ) -> set[tuple[str, int]]:
-    """The set of (server, port) currently on the denylist.
-
-    A missing/unreadable/corrupt file is a no-op (return an empty set): a
-    denylist problem must never block a verification run. An entry that has
-    aged past ``ttl_hours`` is dropped so a stale reject cannot pin an endpoint
-    out of the pool forever - the source's egress behaviour can change, and a
-    48h re-test is the cheapest honest way to find that.
-
-    Each entry is expected to carry ``server`` (str), ``server_port`` (int) and
-    ``rejected_at`` (ISO-8601). Anything that cannot be parsed as such is
-    ignored, not trusted - a malformed entry should degrade to "don't skip",
-    never to "skip the wrong endpoint".
-    """
     path = path or REJECTED_ENDPOINTS_PATH
     now = now or datetime.now(timezone.utc)
     if not path.exists():
@@ -114,8 +79,6 @@ def load_rejected_endpoints(
                     ts = ts.replace(tzinfo=timezone.utc)
                 if (now - ts).total_seconds() > ttl_hours * 3600:
                     continue
-        # No parseable timestamp -> treat as still in force (conservative:
-        # the probe wrote it, so trust it), but still require the endpoint.
         out.add((server, port))
     return out
 
@@ -125,15 +88,6 @@ def filter_rejected_endpoints(
     records: list[dict[str, Any]],
     rejected: set[tuple[str, int]],
 ) -> tuple[dict, list[dict[str, Any]]]:
-    """Drop records whose endpoint is on the denylist, and prune their
-    sing-box inbounds/outbounds/rules so the config stays valid.
-
-    Mirrors ``dedupe_endpoints``: a leftover route rule pointing at a removed
-    inbound makes sing-box refuse to start, so the three lists must be pruned
-    together. Matching is on (server, server_port) only - the exact endpoint
-    key the probe recorded - so it is protocol- and credential-agnostic. An
-    empty denylist is a no-op that returns the inputs unchanged.
-    """
     if not rejected:
         return config, records
 
@@ -178,12 +132,6 @@ def filter_rejected_endpoints(
 
 
 def _sibling_source_map() -> Path | None:
-    """Locate the collector's source_map.json relative to the input, or None.
-
-    The collector writes it into its own output dir; this tool writes elsewhere.
-    Resolving it from SOURCE_URL keeps the two halves joined without an extra
-    env var that the workflow would have to keep in sync.
-    """
     if SOURCE_URL.startswith("file://"):
         return Path(SOURCE_URL[len("file://"):]).parent / "source_map.json"
     return None
@@ -191,64 +139,21 @@ TCP_CONCURRENCY = max(1, int(os.getenv("VERIFY_TCP_CONCURRENCY", "750")))
 HTTPS_CONCURRENCY = max(1, int(os.getenv("VERIFY_HTTPS_CONCURRENCY", "100")))
 VERIFY_LIMIT = max(0, int(os.getenv("VERIFY_LIMIT", "0")))
 SPEED_TEST_BYTES = 5_000_000
-# 100 KB/s over a 5 MB body is a 50-second floor, which is why this is worth
-# raising rather than lowering: at 200 KB/s a config must sustain roughly a
-# quarter of a megabit for 25s to pass, and anything that cannot is not going
-# to be useful to a subscriber. Left env-tunable so the threshold can be
-# measured against real yield rather than assumed to be free.
-# Raised from 0.100 MB/s after measuring the real published distribution on a
-# GitHub runner: 59 published configs came back at min 0.402 / p10 2.574 /
-# median 2.820 / max 18.936 MB/s. The 0.100 bar was clearing 100% of that
-# pool, so it was filtering nothing at all. At 1.0 MB/s the same pool keeps
-# 58/59 (98.3%): it costs one genuinely marginal config and rejects everything
-# a subscriber would actually notice is slow. Stays env-tunable so a bad night
-# is undone by re-running with the old value.
 MIN_SPEED_MB_S = float(os.getenv("VERIFY_MIN_SPEED_MB_S", "1.0"))
-# Cut from 50s. A stalled config used to burn the entire ceiling, but the
-# ceiling is only reachable by configs that are already below the floor: 5 MB
-# at 1.0 MB/s is 5s of transfer, so anything slower than 0.2 MB/s cannot
-# finish inside 30s and would be rejected by MIN_SPEED_MB_S on the merits
-# anyway. Per-stall wall time drops 50s -> 30s. The excluded time_starttransfer
-# means a slow handshake does not eat this budget.
 SPEED_MAX_TIME = int(os.getenv("VERIFY_MAX_TIME", "30"))
 TCP_TIMEOUT = 1.5
-# Stage 4 does a full TLS handshake plus an HTTP round trip through the
-# proxy, which is far more work than the bare TCP connect Stage 1 performs.
-# Reusing the 1.5s connect budget for it made the exit gate depend on proxy
-# latency rather than proxy quality, and the gate swung from 137 survivors
-# to 0 across runs with identical code.
 HTTPS_TIMEOUT = float(os.getenv("VERIFY_HTTPS_TIMEOUT", "8.0"))
 PACKET_TEST_COUNT = 20
-# Stage 2 needs its own budget for the same reason as Stage 4. A UDP
-# round trip through a proxy is an outbound datagram, a remote forward,
-# and a reply, so it is slower than a bare TCP connect, and Stage 2 runs
-# against every Stage 1 survivor while sharing Stage 1's concurrency
-# semaphore. At 576 configs on the 1.5s connect budget all 11520 probes
-# timed out and the stage read 0/576; the same code read 12/12 against a
-# 12-config set, so the budget, not the proxies, was the variable.
 UDP_TEST_TIMEOUT = float(os.getenv("VERIFY_UDP_TIMEOUT", "6.0"))
 PACKET_TEST_ROUND_DELAY = float(os.getenv("VERIFY_ROUND_DELAY", "0.5"))
-# How many candidates a feed must supply before a zero-survivor result counts
-# as "this feed is dead weight" rather than "this run was unlucky". Set above
-# the largest feed observed surviving nothing (4502) so a genuinely working
-# feed can never trip it, and low enough that a big dead feed does.
 DEAD_WEIGHT_MIN_CANDIDATES = int(os.getenv("VERIFY_DEAD_WEIGHT_MIN_CANDIDATES", "1000"))
 
 
 def _source_yield_rows(per_source: dict[str, dict[str, int]]) -> list[str]:
-    """Add a survival rate to each source and rank them worst-yield first.
-
-    A rate is what makes the table actionable: 0/4502 and 256/1326 look
-    comparable as bare counters, but one is 41% of the run spent for nothing.
-    Separated out from main() so the ranking and the dead-weight rule are
-    testable without running a 10k-config verification.
-    """
     dead_weight: list[tuple[str, dict[str, int]]] = []
     for label, counts in per_source.items():
         cands = counts["candidates"]
         counts["survival_rate"] = round(100.0 * counts["survived"] / cands, 2) if cands else 0.0
-        # Only flag a feed with real volume behind the zero. A small feed that
-        # happened to draw dead proxies this run is noise, not a verdict.
         if counts["survived"] == 0 and cands >= DEAD_WEIGHT_MIN_CANDIDATES:
             dead_weight.append((label, counts))
 
@@ -265,18 +170,9 @@ def _source_yield_rows(per_source: dict[str, dict[str, int]]) -> list[str]:
     return rows
 
 PACKET_TEST_MIN_SUCCESS_RATE = 0.90
-# Stage thresholds: TCP is the entry gate at 95%, HTTPS is the exit gate at
-# the long-standing 90%.
 TCP_MIN_SUCCESS_RATE = 0.95
 HTTPS_MIN_SUCCESS_RATE = 0.90
-# UDP never rejects; it only sets the supports_udp flag at this rate.
 UDP_MIN_SUCCESS_RATE = 0.50
-# 400-way contention was the single largest source of lost yield: Stage 3
-# measured 172/998 passing at 400 versus 454/904 at 40, because 400 simultaneous
-# 5 MB transfers queue behind each other on one runner and the wall-clock cost
-# of that queueing eats the 100 KB/s budget. The stage went from 74s to 130s and
-# returned 2.6x the configs. Keep this well under the point where throughput,
-# not the runner, is the constraint; raise it only with measured evidence.
 SPEED_CONCURRENCY = max(1, int(os.getenv("VERIFY_SPEED_CONCURRENCY", "40")))
 HTTPS_TEST_URL = os.getenv(
     "VERIFY_HTTPS_URL", "https://www.gstatic.com/generate_204"
@@ -284,7 +180,6 @@ HTTPS_TEST_URL = os.getenv(
 
 
 async def _under(semaphore: asyncio.Semaphore | None, probe: Any) -> Any:
-    """Await probe(), optionally under a concurrency semaphore."""
     if semaphore is None:
         return await probe()
     async with semaphore:
@@ -292,13 +187,6 @@ async def _under(semaphore: asyncio.Semaphore | None, probe: Any) -> Any:
 
 
 async def _tcp_reliability(record: dict[str, Any], semaphore: asyncio.Semaphore | None) -> float:
-    """Run PACKET_TEST_COUNT SOCKS CONNECTs and return the success rate.
-
-    Stops once a perfect run of the remaining rounds cannot reach the
-    entry gate. At 95% over 20 rounds a config needs 19 successes, so one
-    that loses 2 early is already lost; the remaining probes bought nothing
-    and Stage 1 is the largest stage in the funnel.
-    """
     successes = 0
     required = int(math.ceil(TCP_MIN_SUCCESS_RATE * PACKET_TEST_COUNT))
     for index in range(PACKET_TEST_COUNT):
@@ -320,14 +208,6 @@ async def _tcp_reliability(record: dict[str, Any], semaphore: asyncio.Semaphore 
 async def _https_reliability(
     record: dict[str, Any], semaphore: asyncio.Semaphore | None
 ) -> float:
-    """Run PACKET_TEST_COUNT proxied HTTPS GETs and return the success rate.
-
-    A config that lands just under the gate is retried once. With 20 rounds
-    and a 90% bar a config may afford only 2 failures, so a single timeout
-    rejects a proxy that would otherwise be fine. One retry costs a second
-    of runner time and removes that coin flip, which is what made the gate
-    swing from 137 survivors to 0 between runs of identical code.
-    """
     rate = await _https_rounds(record, semaphore)
     if rate < HTTPS_MIN_SUCCESS_RATE and rate > 0:
         retried = await _https_rounds(record, semaphore)
@@ -339,15 +219,7 @@ async def _https_reliability(
 async def _https_rounds(
     record: dict[str, Any], semaphore: asyncio.Semaphore | None
 ) -> float:
-    """One pass of up to PACKET_TEST_COUNT proxied HTTPS GETs.
-
-    Exits as soon as the gate is unreachable. A pass is guaranteed to fail
-    once failures exceed the budget, so continuing to probe a dead proxy
-    only spends the runner's wall clock, which is the scarce resource:
-    Stage 4 was the slowest stage in every run.
-    """
     successes = 0
-    # Rounds needed to clear the gate, e.g. 18 of 20 at 90%.
     required = int(math.ceil(HTTPS_MIN_SUCCESS_RATE * PACKET_TEST_COUNT))
     for index in range(PACKET_TEST_COUNT):
         if index:
@@ -360,17 +232,12 @@ async def _https_rounds(
         except Exception:
             ok = False
         successes += 1 if ok else 0
-        # Give up once even a perfect run of the remaining rounds falls
-        # short. Probing a dead proxy for the full 20 rounds only burns the
-        # runner's wall clock, and Stage 4 is the slowest stage.
         if successes + (PACKET_TEST_COUNT - index - 1) < required:
             break
     return successes / PACKET_TEST_COUNT
 
 
 def https_failure_summary(results: list[float], threshold: float) -> str:
-    """Describe why a stage produced no survivors, so a 0/N run is
-    diagnosable from the log instead of looking like a mystery."""
     if not results:
         return "no results"
     if any(rate >= threshold for rate in results):
@@ -385,17 +252,9 @@ def https_failure_summary(results: list[float], threshold: float) -> str:
 UDP_TEST_HOST = os.getenv("VERIFY_UDP_TEST_HOST", "1.1.1.1")
 UDP_TEST_PORT = int(os.getenv("VERIFY_UDP_TEST_PORT", "53"))
 
-# Base listen port for the per-config SOCKS inbounds. Deliberately OUTSIDE the
-# Linux ephemeral range (32768-60999): the kernel hands those out to Stage 1/2
-# outbound connections, and sing-box keeps every inbound socket bound until a
-# client connects. Overlapping the two produced random "address already in
-# use" startup failures on batches over ~2768 configs. 15000 leaves ~17.7k
-# configs of headroom below 32768. Overridable for constrained runners.
 EPHEMERAL_PORT_FLOOR = int(os.getenv("VERIFY_EPHEMERAL_PORT_FLOOR", "32768"))
 INBOUND_PORT_BASE = int(os.getenv("VERIFY_INBOUND_PORT_BASE", "15000"))
 
-# Candidate listen-port bases, tried in order. Must all sit clear of the
-# kernel ephemeral range; see _pick_inbound_base.
 INBOUND_PORT_CANDIDATES = (
     int(os.getenv("VERIFY_INBOUND_PORT_BASE", "15000")),
     20000, 25000, 12000, 8000, 6000,
@@ -403,7 +262,6 @@ INBOUND_PORT_CANDIDATES = (
 
 
 def _ephemeral_bounds() -> tuple[int, int]:
-    """Read the kernel's actual ephemeral port range, not a guess."""
     try:
         lo, hi = Path("/proc/sys/net/ipv4/ip_local_port_range").read_text().split()
         return int(lo), int(hi)
@@ -412,12 +270,6 @@ def _ephemeral_bounds() -> tuple[int, int]:
 
 
 def _probe_range_free(base: int, count: int) -> tuple[bool, int]:
-    """Try to bind base..base+count-1. Returns (all_free, first_blocked_port).
-
-    Must be called with the probe sockets closed before sing-box starts; the
-    ports are only *likely* free, since the kernel can hand the same range out
-    for an outbound connection in the window between probe and bind.
-    """
     held: list[socket.socket] = []
     try:
         for port in range(base, base + count):
@@ -434,20 +286,6 @@ def _probe_range_free(base: int, count: int) -> tuple[bool, int]:
 
 
 def _pick_inbound_base(count: int) -> int:
-    """Pick a listen-port base that is clear of both the ephemeral range and
-    anything already listening locally.
-
-    The old hardcoded `30000 + len(records)` walked straight into the kernel's
-    ephemeral range (32768-60999) on batches over ~2768 configs and died with
-    "bind: address already in use" -- the bare "exit 1" behind scheduled runs
-    36506931445 and 36513583544.
-
-    Best-effort by design: if no candidate probes fully free (a busy host with
-    thousands of listeners would always fail a full-range probe), fall back to
-    the first non-overlapping candidate with a loud warning rather than
-    refusing to run. A warning plus a chance of success beats a guaranteed
-    failure.
-    """
     lo, _ = _ephemeral_bounds()
     fallback: int | None = None
     tried: list[str] = []
@@ -475,50 +313,18 @@ def _pick_inbound_base(count: int) -> int:
     return chosen
 
 class _ProbeTimeout(Exception):
-    """A labelled timeout, so the failing step is identifiable in logs.
-
-    A bare TimeoutError cannot distinguish the greeting, the ASSOCIATE
-    reply, and the datagram round trip, which is why a whole stage once
-    reported 11240 failures under one indistinguishable reason.
-    """
 
     def __init__(self, label: str) -> None:
         super().__init__(label)
         self.label = label
 
 
-# Why UDP probes failed, tallied across Stage 2. A bare 0/N cannot tell a
-# broken probe from a TCP-only fleet; this can. Reset per run so a
-# long-lived process does not accumulate across runs.
 UDP_FAILURE_REASONS: dict[str, int] = {}
 
 
 async def _udp_associate_probe(
     proxy_port: int, timeout: float
 ) -> tuple[bool, float | str | None]:
-    """Ask a SOCKS5 server to relay one datagram, per RFC 1928.
-
-    This replaces a raw datagram aimed at the endpoint's own TCP port. That
-    earlier probe was guaranteed to score 0: a SOCKS5 server listens for
-    TCP on that port and has no UDP listener there by design, so every
-    config read as UDP-incapable no matter what it could actually relay.
-    Verified directly against a SOCKS5 server that does implement UDP
-    ASSOCIATE - the raw ping returned False against it.
-
-    UDP ASSOCIATE is the only correct question: it asks the proxy itself
-    to open a relay path, which is what "this proxy carries UDP" means.
-
-    Returns (ok, detail): latency in ms on success, and a short reason
-    string on failure. A refused command yields the REP code, which is the
-    expected answer for a TCP-only proxy and is distinguishable from a
-    relay that accepted the request and then went silent.
-
-    Every await is labelled. A single catch-all TimeoutError made the
-    greeting, the ASSOCIATE reply, and the datagram round trip all look
-    alike in the stage tally, so 11240 failures with one reason could not
-    be told apart - which is what hid the real cause. The label names the
-    step that ran out of time.
-    """
     async def step(label: str, awaitable: Awaitable[Any]) -> Any:
         try:
             return await asyncio.wait_for(awaitable, timeout=timeout)
@@ -541,20 +347,10 @@ async def _udp_associate_probe(
         if version != 5 or method != 0:
             return False, f"not SOCKS5 (VER={version} METHOD={method})"
 
-        # Bind the datagram socket first and name its port in the request,
-        # which is what RFC 1928 asks the client to do. The earlier
-        # version asked for 0.0.0.0:0 and then tried to send from the TCP
-        # control connection's own port, because sing-box relays a session
-        # keyed on the client's UDP source port. That collided: with 750
-        # probes in flight the ephemeral allocator had already handed the
-        # same port to another probe, and bind() failed with EADDRINUSE
-        # (errno 98), turning a working proxy into a hard failure. Owning
-        # the socket from the start makes the collision impossible.
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.setblocking(False)
         client_port = sock.getsockname()[1]
 
-        # UDP ASSOCIATE, naming our datagram socket's port.
         writer.write(
             b"\x05\x03\x00\x01"
             + socket.inet_aton("0.0.0.0")
@@ -562,20 +358,8 @@ async def _udp_associate_probe(
             + b"\x00\x00"
         )
         await writer.drain()
-        # RFC 1928: VER(1) REP(1) RSV(1) ATYP(1) BND.ADDR BND.PORT.
-        # sing-box writes exactly 10 bytes for an IPv4 bound address:
-        #   05 00 00 01 7f 00 00 01 e9 dc
-        # ATYP is the fourth byte, so it arrives inside a 4-byte read.
-        # The bug was never the ATYP offset; it was reading exactly 4
-        # bytes and then reading more. That left one byte of the reply
-        # still in the stream, so the next read consumed the first
-        # BND.ADDR byte (0x7f) as ATYP, then a short address, then
-        # BND.PORT=1 - and the probe sent its datagram to 127.0.0.1:1,
-        # where nothing listens. Splitting a stream on a byte count
-        # instead of on the reply's own structure is what broke it.
         header = await step("associate reply", reader.readexactly(4))
         if header[0] != 5 or header[1] != 0:
-            # 0x07 is "command not supported": the proxy is TCP-only.
             return False, f"UDP ASSOCIATE refused (REP={header[1]})"
         atyp = header[3]
         if atyp == 1:
@@ -599,21 +383,14 @@ async def _udp_associate_probe(
         if relay_port == 0:
             return False, "associate returned no relay port"
 
-        # SOCKS5 UDP request header, per RFC 1928:
-        #   RSV(2) FRAG(1) ATYP(1) DST.ADDR DST.PORT DATA
-        # ATYP 1 is IPv4, so the address is 4 bytes. Getting this wrong
-        # shifts every following field and sends the datagram to 1.1.1.0
-        # instead of 1.1.1.1, which no proxy would ever answer.
         request = (
-            b"\x00\x00"          # RSV, must be zero
-            + b"\x00"            # FRAG, 0 = first fragment
-            + b"\x01"            # ATYP, 1 = IPv4
+            b"\x00\x00"
+            + b"\x00"
+            + b"\x01"
             + socket.inet_aton(UDP_TEST_HOST)
             + struct.pack("!H", UDP_TEST_PORT)
             + _dns_query()
         )
-        # The socket is already bound, so the round trip uses it as is
-        # rather than re-binding to a port number that may be taken.
         ok, reason = await _datagram_round_trip(
             request, (relay_host, relay_port), timeout, sock
         )
@@ -625,37 +402,17 @@ async def _udp_associate_probe(
     except (OSError, asyncio.TimeoutError, struct.error, IndexError) as exc:
         return False, f"probe aborted: {exc.__class__.__name__}"
     finally:
-        # The control connection has to outlive the datagram round trip.
-        # sing-box reads the client's first datagram on this same
-        # connection - its trace log says "read first packet" - and
-        # reports "use of closed network connection" when the client hangs
-        # up first. Closing here tore down the relay the moment the
-        # request was written, so the probe could never see a reply and
-        # every config read as UDP-incapable.
         writer.close()
-        # Every early return above bypasses the round trip, which is what
-        # owns the datagram socket when it creates one. At 20 rounds across
-        # 600 configs an unclosed socket per probe is thousands of leaked
-        # descriptors, and the bind collisions this probe just fixed come
-        # straight back.
         if sock is not None:
             sock.close()
 
 
 def _dns_query() -> bytes:
-    """A minimal DNS A query for example.com, for the UDP relay probe.
-
-    The payload has to be a real query, not a filler byte. 1.1.1.1 silently
-    drops a 1-byte datagram, so a probe built on one gets no reply and
-    reports every working proxy as UDP-incapable. Verified: a 1-byte
-    payload to 1.1.1.1:53 times out, while this query is answered in
-    ~20 ms.
-    """
-    header = struct.pack("!HHHHHH", 0xABCD, 0x0100, 1, 0, 0, 0)  # ID, flags, 1 question
+    header = struct.pack("!HHHHHH", 0xABCD, 0x0100, 1, 0, 0, 0)
     question = b"".join(
         bytes([len(label)]) + label for label in b"example.com".split(b".")
-    ) + b"\x00"          # end of the name
-    return header + question + struct.pack("!HH", 1, 1)  # QTYPE A, QCLASS IN
+    ) + b"\x00"
+    return header + question + struct.pack("!HH", 1, 1)
 
 
 async def _datagram_round_trip(
@@ -664,22 +421,7 @@ async def _datagram_round_trip(
     timeout: float,
     sock: socket.socket | None = None,
 ) -> tuple[bool, str]:
-    """Send one datagram through a relay endpoint and wait for a reply.
-
-    Returns (ok, reason). The reason distinguishes the failure modes that
-    all look identical as a bare False: the relay is unreachable, or it
-    took the datagram and nothing came back.
-
-    sock is a datagram socket the caller has already bound. Pass it when
-    the source port matters: sing-box keys a session on the client's UDP
-    source port, and the port the ASSOCIATE request named is the one the
-    reply returns to. Binding here instead would race other probes for
-    the same ephemeral port under concurrency.
-    """
     loop = asyncio.get_running_loop()
-    # A socket passed in belongs to the caller, which needs it closed only
-    # once it is finished with the whole probe. One made here is ours to
-    # close either way.
     owned = sock is None
     if sock is None:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -708,28 +450,6 @@ async def _datagram_round_trip(
 async def _udp_reliability(
     record: dict[str, Any], semaphore: asyncio.Semaphore | None
 ) -> float:
-    """Run PACKET_TEST_COUNT UDP probes and return the success rate.
-
-    This is metadata only: the caller flags the result and never rejects on
-    it, because many working configs simply do not carry UDP.
-
-    The probe asks the proxy to relay a datagram via SOCKS5 UDP ASSOCIATE.
-    It previously sent a raw datagram to the endpoint's own server_port and
-    waited for a reply, which can never succeed: SOCKS5 listens for TCP on
-    that port and has no UDP listener there. That produced a 0/N reading on
-    every run across every config, publishing a false "no UDP" claim for
-    proxies that relay UDP perfectly.
-
-    No early exit here, unlike Stages 1 and 4: this is a flag, not a filter,
-    so a partial pass would report a rate that was not measured.
-
-    The failure reasons are tallied into UDP_FAILURE_REASONS and printed
-    once for the whole stage. Every mode used to collapse into the same
-    0/N, which is why a broken probe and a TCP-only fleet stayed
-    indistinguishable in the logs. Printing per record instead would bury
-    the signal under hundreds of lines, so this counts and the Stage 2
-    summary reports.
-    """
     successes = 0
     for index in range(PACKET_TEST_COUNT):
         if index:
@@ -754,7 +474,6 @@ async def _read_socks5_greeting(
     reader: asyncio.StreamReader,
     writer: asyncio.StreamWriter,
 ) -> bytes:
-    """Negotiate no-auth SOCKS5 with a sing-box inbound."""
     writer.write(b"\x05\x01\x00")
     await writer.drain()
     version, method = await asyncio.wait_for(reader.readexactly(2), timeout=1.5)
@@ -771,7 +490,6 @@ async def _socks5_connect(
     destination_port: int,
     timeout: float,
 ) -> tuple[bool, bytes | None]:
-    """Require a real SOCKS5 CONNECT response, not only a listening socket."""
     writer: asyncio.StreamWriter | None = None
     try:
         async def exchange() -> bytes:
@@ -806,7 +524,6 @@ async def _socks5_connect(
 
 
 async def _tcp_connect(host: str, port: int, timeout: float) -> tuple[bool, float | None]:
-    """Try TCP connect, return (success, latency_ms)"""
     start = time.perf_counter()
     try:
         _, writer = await asyncio.wait_for(
@@ -821,13 +538,6 @@ async def _tcp_connect(host: str, port: int, timeout: float) -> tuple[bool, floa
 
 
 async def _udp_ping(host: str, port: int, timeout: float) -> tuple[bool, float | None]:
-    """Send one UDP datagram and wait for a reply, without blocking the loop.
-
-    This used to use a blocking socket.recvfrom inside a coroutine, which
-    stalled every other coroutine in the process for the full timeout: one
-    dead server froze all 479 configs at once. loop.sock_recvfrom is the
-    async equivalent and yields the loop while waiting.
-    """
     start = time.perf_counter()
     loop = asyncio.get_running_loop()
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -843,7 +553,6 @@ async def _udp_ping(host: str, port: int, timeout: float) -> tuple[bool, float |
 
 
 async def _https_request(proxy_port: int, url: str, timeout: float) -> tuple[bool, float | None]:
-    """Make one real HTTPS GET through a sing-box SOCKS inbound."""
     start = time.perf_counter()
     if os.getenv("VERIFY_DEBUG_HTTPS"):
         try:
@@ -911,9 +620,6 @@ async def _https_request_inner(
             await writer.drain()
             status_line = await reader.readline()
             if not status_line.startswith(b"HTTP/1.1 2") and not status_line.startswith(b"HTTP/1.0 2"):
-                # Include the status: 429 from a rate limit and 403 from a
-                # block are completely different failures, and the bare
-                # https_non_2xx hid which one happened.
                 raise OSError(f"https_non_2xx:{status_line.decode(errors='replace').strip()}")
 
         await asyncio.wait_for(exchange(), timeout=timeout)
@@ -928,29 +634,16 @@ async def _https_request_inner(
 
 
 async def _speed_test(record: dict[str, Any], worker_url: str, token: str, semaphore: asyncio.Semaphore) -> dict[str, Any]:
-    """Measure download throughput, then resolve the egress IP separately.
-
-    The bulk bytes come from Cloudflare's speed CDN, not the Worker: pushing
-    gigabytes of payload through one Worker made it the run's bottleneck and
-    burned its request quota. The Worker is only asked for the egress IP,
-    which costs a few hundred bytes per surviving config.
-    """
     result: dict[str, Any] = {
         "ip": None,
         "country": None,
         "latency_ms": None,
         "download_mb_s": None,
         "speed_ok": False,
-        # The verdict key, defaulting to a rejection. It is read back below,
-        # so it has to exist before any early path runs.
         "ok": False,
     }
 
     ip_task = asyncio.create_task(_egress_ip(record, worker_url, token))
-    # The byte count comes from curl's %{size_download}, which is identical
-    # whether the body is written to disk or discarded. Writing 5 MB per
-    # config to /tmp was pure overhead: 458 configs x 5 MB of tmpfs traffic
-    # to learn a number curl already reports.
     config_lines = [
         f'proxy = "socks5h://127.0.0.1:{record["port"]}"',
         f'url = "https://speed.cloudflare.com/__down?bytes={SPEED_TEST_BYTES}"',
@@ -976,17 +669,8 @@ async def _speed_test(record: dict[str, Any], worker_url: str, token: str, semap
     if marker and process.returncode == 0:
         try:
             downloaded_size, starttransfer, total = map(float, metric.decode().strip().split())
-            # This is NOT proxy latency. It is time-to-first-byte on a 5 MB
-            # transfer issued under SPEED_CONCURRENCY-way contention, so it
-            # is dominated by queueing on this runner: medians land near 9s
-            # with 84% of records within 1s of the ceiling. The key keeps
-            # its published name because consumers read it, but the only
-            # trustworthy quality signal here is download_mb_s. Real
-            # responsiveness is Stage 1's TCP success_rate.
             result["latency_ms"] = round(starttransfer * 1000, 1)
             if total > starttransfer:
-                # The CDN response is pure payload, so its size is the
-                # number of bytes actually received.
                 result["download_mb_s"] = downloaded_size / 1_000_000 / (total - starttransfer)
         except (UnicodeDecodeError, ValueError):
             pass
@@ -1008,7 +692,6 @@ async def _speed_test(record: dict[str, Any], worker_url: str, token: str, semap
 
 
 async def _egress_ip(record: dict[str, Any], worker_url: str, token: str) -> dict[str, Any]:
-    """Ask the Worker which IP the proxy egresses from (a few hundred bytes)."""
     config_lines = [
         f'proxy = "socks5h://127.0.0.1:{record["port"]}"',
         f'url = "{worker_url}/ip"',
@@ -1040,9 +723,6 @@ async def _egress_ip(record: dict[str, Any], worker_url: str, token: str) -> dic
 
 
 def _tag(uri: str) -> str:
-    # 8 hex chars (32 bits) collides across a few thousand configs, and a
-    # duplicate inbound tag makes sing-box refuse to start at all. Use a wider
-    # digest; tags are cheap and uniqueness is required.
     return hashlib.sha256(uri.encode()).hexdigest()[:24].upper()
 
 
@@ -1054,10 +734,6 @@ def build_sing_box_config(uris: list[str]) -> tuple[dict[str, Any], list[dict[st
     stats = {"input": len(uris), "supported": 0, "unsupported": 0}
     reasons: dict[str, int] = {}
 
-    # Resolve the listen-port base BEFORE allocating any inbound, probing real
-    # bindability. This is what the old hardcoded `30000 + len(records)` could
-    # not do: it walked straight into the kernel's ephemeral range on large
-    # batches and killed the run with a bare "exit 1".
     base_port = _pick_inbound_base(len(uris))
 
     prepared: list[tuple[str, dict[str, Any]]] = []
@@ -1069,8 +745,6 @@ def build_sing_box_config(uris: list[str]) -> tuple[dict[str, Any], list[dict[st
             reasons[str(exc)] = reasons.get(str(exc), 0) + 1
             continue
         except Exception as exc:
-            # A single malformed URI must never abort the run: urlsplit raises
-            # bare ValueError on things like unbracketed IPv6 literals.
             stats["unsupported"] += 1
             key = f"unparseable:{type(exc).__name__}"
             reasons[key] = reasons.get(key, 0) + 1
@@ -1091,15 +765,6 @@ def build_sing_box_config(uris: list[str]) -> tuple[dict[str, Any], list[dict[st
         identifier = _tag(uri)
         inbound_tag = f"in-{identifier}"
         outbound_tag = f"proxy-{identifier}"
-        # Keep these OUT of the Linux ephemeral range (32768-60999 by default).
-        # Stage 1/2 open thousands of short-lived outbound connections, and
-        # every one of them borrows a port from that range. sing-box holds each
-        # inbound socket open until a client actually connects, so a batch
-        # larger than 2768 configs made this range walk straight into the
-        # ephemeral ports and fail with "bind: address already in use" -- the
-        # bare "exit 1" that killed scheduled runs 36506931445 and 36513583544
-        # with no diagnostic on stderr. High, rarely-allocated ports avoid the
-        # kernel's own allocations entirely.
         port = base_port + len(records)
         inbound = {"type": "socks", "tag": inbound_tag, "listen": "127.0.0.1", "listen_port": port}
         outbound["tag"] = outbound_tag
@@ -1118,9 +783,6 @@ def build_sing_box_config(uris: list[str]) -> tuple[dict[str, Any], list[dict[st
         })
         stats["supported"] += 1
 
-    # Cheap post-check: _pick_inbound_base already proved the range bindable,
-    # but the allocation below is what sing-box actually binds, so assert the
-    # shape rather than trust the earlier probe.
     if inbounds:
         ports = [i["listen_port"] for i in inbounds]
         if len(set(ports)) != len(ports):
@@ -1144,11 +806,6 @@ def build_sing_box_config(uris: list[str]) -> tuple[dict[str, Any], list[dict[st
 def dedupe_endpoints(
     config: dict[str, Any], records: list[dict[str, Any]]
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Keep one record per (server, server_port), dropping duplicate inbounds.
-
-    Distinct URIs frequently point at the same endpoint with different UUIDs.
-    Testing each one repeats identical socket work, so collapse them first.
-    """
     seen: set[tuple[str, int]] = set()
     kept: list[dict[str, Any]] = []
     for record in records:
@@ -1162,8 +819,6 @@ def dedupe_endpoints(
         print(f"Dedup: {len(records)} configs -> {len(kept)} unique endpoints")
         kept_ids = {record["id"] for record in kept}
         config = dict(config)
-        # Prune inbounds, outbounds, and route rules together: a route rule
-        # pointing at a removed inbound makes sing-box refuse to start.
         config["inbounds"] = [
             ib for ib in config["inbounds"]
             if ib["tag"].removeprefix("in-") in kept_ids
@@ -1182,16 +837,6 @@ def dedupe_endpoints(
 
 
 def _drop_offending_outbounds(config: dict, stderr_text: str) -> list[str]:
-    """Remove the outbounds sing-box named in its decode error.
-
-    `check` reports the exact field but only for the FIRST offending outbound, so
-    a batch with several bad shapes needs repeated passes; the caller loops.
-    Returns the dropped config ids, or [] when the error names nothing we can
-    attribute to one outbound (in which case the caller must give up loudly).
-    """
-    # sing-box names offenders in two shapes: `outbounds[N].field: ...` when the
-    # JSON decode fails, and `initialize outbound[N]: ...` when a decoded
-    # outbound fails validation at startup (e.g. a bogus reality public key).
     indices = sorted(
         {int(m) for m in re.findall(r"outbounds?\[(\d+)\]", stderr_text)}, reverse=True
     )
@@ -1202,8 +847,6 @@ def _drop_offending_outbounds(config: dict, stderr_text: str) -> list[str]:
         if not 0 <= index < len(outbounds):
             continue
         tag = str(outbounds[index].get("tag") or "")
-        # Never drop the route's final outbound: the remaining rules would point
-        # at nothing and sing-box would refuse to start for a new reason.
         if not tag.startswith("proxy-") or tag == final_tag:
             continue
         dropped.append(tag.removeprefix("proxy-"))
@@ -1229,10 +872,6 @@ def _drop_offending_outbounds(config: dict, stderr_text: str) -> list[str]:
 async def _run_sing_box(config: dict) -> asyncio.subprocess.Process:
     config_path = Path("/tmp/verify-sing-box.json")
 
-    # Validate first: `check` reports the exact offending field, whereas a
-    # failed `run` only exits 1 and hides the cause in a startup race.
-    # One unbuildable outbound must cost that candidate, not the whole run: drop
-    # what sing-box names and re-check, up to a bounded number of passes.
     for _ in range(25):
         config_path.write_text(json.dumps(config, separators=(",", ":")))
         checked = await asyncio.create_subprocess_exec(
@@ -1260,12 +899,9 @@ async def _run_sing_box(config: dict) -> asyncio.subprocess.Process:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    await asyncio.sleep(3)  # startup time
+    await asyncio.sleep(3)
     if proc.returncode is not None:
         stdout, stderr = await proc.communicate()
-        # Print BOTH streams. A startup failure that only writes to stdout
-        # previously surfaced as "exit 1" with an empty message, which cost a
-        # full diagnosis cycle on run 36506931445.
         print(f"sing-box failed to start (exit {proc.returncode}):", file=sys.stderr)
         if stdout.strip():
             print("--- stdout ---", file=sys.stderr)
@@ -1290,7 +926,6 @@ def limit_verification(
     stats: dict[str, int],
     limit: int,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, int]]:
-    """Keep only the first `limit` already-parsed records, config stays consistent."""
     if limit <= 0 or len(records) <= limit:
         return config, records, stats
 
@@ -1337,7 +972,6 @@ async def main() -> int:
         print(f"Failed to fetch source: {exc}", file=sys.stderr)
         return 1
 
-    # Drop exact duplicates before anything is parsed or tested.
     uris: list[str] = []
     seen: set[str] = set()
     for line in body.splitlines():
@@ -1356,17 +990,8 @@ async def main() -> int:
         print("No supported configs", file=sys.stderr)
         return 1
 
-    # Deduplicate by endpoint before any network testing: many URIs point at
-    # the same server:port with different UUIDs, and testing each one repeats
-    # the same socket work.
     config, records = dedupe_endpoints(config, records)
 
-    # Drop endpoints the last probe confirmed are broken (rotating-egress or
-    # high-fraud egress). The rolling union means these are endpoints the
-    # pipeline has already spent Stages 1-3 on this very cycle and the probe
-    # rejected them; re-testing now would just re-publish them and the probe
-    # would reject them again. TTL is enforced at load time so a stale reject
-    # ages out.
     rejected = load_rejected_endpoints()
     config, records = filter_rejected_endpoints(config, records, rejected)
     if not records:
@@ -1380,9 +1005,6 @@ async def main() -> int:
     sing_box_proc = await _run_sing_box(config)
 
     try:
-        # Each stage runs to completion before the next starts, so a stage's
-        # wall time is the gap between its start and end lines in the log.
-        # Without these, a slow run is indistinguishable from a hung one.
         stage_started = time.monotonic()
 
         def _mark(label: str) -> None:
@@ -1391,13 +1013,10 @@ async def main() -> int:
             print(f"[{now - stage_started:7.1f}s] {label}")
             stage_started = now
 
-        # TCP is cheap (one CONNECT). HTTPS costs a full TLS handshake, so it
-        # gets its own independent limit instead of sharing one with TCP.
         tcp_semaphore = asyncio.Semaphore(TCP_CONCURRENCY)
         https_semaphore = asyncio.Semaphore(HTTPS_CONCURRENCY)
         speed_semaphore = asyncio.Semaphore(SPEED_CONCURRENCY)
 
-        # ── Stage 1: 20 TCP requests, keep >=95% ──────────────────────────
         _mark(f"Stage 1: TCP x{PACKET_TEST_COUNT} ({len(records)} configs)...")
 
         tcp_results = await asyncio.gather(*[
@@ -1415,22 +1034,8 @@ async def main() -> int:
             print("No configs passed TCP", file=sys.stderr)
             return 1
 
-        # ── Stages 2 and 3 concurrently ───────────────────────────────────
-        # Stage 2 (UDP) and Stage 3 (speed) probe the SAME tcp_survivors, and
-        # neither result feeds the other: UDP is a flag that never rejects, and
-        # speed is an independent measurement. Run back to back they cost the
-        # sum -- 215.7s + 176.5s = 392s in run 36455487959, by far the largest
-        # block in the job. Launched as tasks they cost the max instead, since
-        # the two are bounded by different semaphores (tcp vs speed) and do
-        # not contend for the same resource.
-        #
-        # The stage banners are emitted up front so the log still attributes
-        # time to a stage, and each _mark still stamps its own elapsed.
         _mark(f"Stage 2: UDP x{PACKET_TEST_COUNT} ({len(tcp_survivors)} configs)...")
         _mark(f"Stage 3: {SPEED_TEST_BYTES // 1_000_000}MB download ({len(tcp_survivors)} configs)...")
-        # asyncio.gather() requires coroutines, so these are launched as
-        # ensure_future tasks and gathered together below. Passing the gather
-        # objects themselves is a TypeError, not a no-op.
         udp_task = asyncio.ensure_future(asyncio.gather(*[
             _udp_reliability(r, tcp_semaphore) for r in tcp_survivors
         ]))
@@ -1443,9 +1048,6 @@ async def main() -> int:
         udp_yes = sum(1 for v in udp_flags.values() if v >= UDP_MIN_SUCCESS_RATE)
         print(f"Stage 2: UDP capable: {udp_yes}/{len(tcp_survivors)} (not a filter)")
         if UDP_FAILURE_REASONS:
-            # The reason a probe failed is what separates "these proxies are
-            # TCP-only" from "the probe is broken". Without this, both read
-            # as 0/N and the two are indistinguishable after the fact.
             ranked = sorted(
                 UDP_FAILURE_REASONS.items(), key=lambda kv: -kv[1]
             )
@@ -1459,22 +1061,11 @@ async def main() -> int:
             f"Stage 3 passed: {len(speed_survivors)}/{len(tcp_survivors)} "
             f"(>={MIN_SPEED_MB_S * 1000:.0f} KB/s)"
         )
-        # Stage 3 is the largest filter in the pipeline, so its failure modes
-        # are the ones worth knowing about. Without this tally the log shows a
-        # bare pass count and a genuinely slow exit is indistinguishable from
-        # one whose egress lookup failed: both just vanish.
-        # Count the FAILURES, not every candidate. Iterating tcp_survivors here
-        # put the 367 configs that downloaded fine into the "unknown" bucket
-        # (no error key at all), which made the tally read as if every success
-        # were a mystery. Failures are the ones with an error string, or that
-        # came back without speed data; anything else genuinely passed.
         speed_reasons: dict[str, int] = {}
         for r in tcp_survivors:
             if speed_by_id[r["id"]].get("speed_ok"):
-                continue  # a pass, not a failure
+                continue
             rec = speed_by_id[r["id"]]
-            # No error string and no speed_ok means the record came back
-            # empty: the worker never produced a verdict for this config.
             reason = rec.get("error") or "no_speed_data"
             speed_reasons[reason] = speed_reasons.get(reason, 0) + 1
         if sum(speed_reasons.values()):
@@ -1485,7 +1076,6 @@ async def main() -> int:
             print("No configs passed the download test", file=sys.stderr)
             return 1
 
-        # ── Stage 4: 20 HTTPS requests, >=90% ─────────────────────────────
         _mark(f"Stage 4: HTTPS x{PACKET_TEST_COUNT} ({len(speed_survivors)} configs)...")
         https_results = await asyncio.gather(*[
             _https_reliability(r, https_semaphore) for r in speed_survivors
@@ -1533,8 +1123,6 @@ async def main() -> int:
             f"(>={HTTPS_MIN_SUCCESS_RATE:.0%})"
         )
         if not survivors:
-            # A 0/N run has to be diagnosable. Without this line there is no
-            # way to tell a dead target from proxies that cannot reach it.
             print(
                 f"HTTPS stage produced no survivors: "
                 f"{https_failure_summary(https_results, HTTPS_MIN_SUCCESS_RATE)}",
@@ -1543,13 +1131,6 @@ async def main() -> int:
 
         OUTPUT.mkdir(parents=True, exist_ok=True)
         output_path = OUTPUT / "enriched-configs.json"
-        # Join key for per-source survival. It is looked for BESIDE THE INPUT,
-        # not under OUTPUT: the collector writes output/source_map.json while
-        # this tool's OUTPUT is verify-output/, so OUTPUT/"source_map.json" is
-        # always absent and every survivor would silently become
-        # "unattributed". For a file:// SOURCE_URL that sibling is the
-        # collector's real output dir; for an http feed there is no sidecar and
-        # attribution is correctly unknown rather than fabricated.
         source_map: dict[str, str] = {}
         source_map_path = _sibling_source_map()
         if source_map_path is not None and source_map_path.exists():
@@ -1557,11 +1138,6 @@ async def main() -> int:
                 source_map = json.loads(source_map_path.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, OSError):
                 source_map = {}
-        # Per-source FINAL survival, not the collector's pre-verification candidate
-        # counts. The collector's per_source.published is a synonym for "candidate":
-        # both counters increment over the same dedup pass, so they are always equal
-        # and overlap is always 0. Only counting survivors here -- joined back to the
-        # base URI -- is what actually answers "does this source earn its place".
         per_source: dict[str, dict[str, int]] = {}
         for survivor in survivors:
             label = source_map.get(survivor["uri"].split("#", 1)[0], "unattributed")

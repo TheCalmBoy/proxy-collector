@@ -1,7 +1,5 @@
 import { mihomo } from "../src/index.js";
 
-// Produce a deterministic profile through the production renderer. CI feeds
-// this to the Mihomo binary so renderer output is checked by the real client.
 const proxies = [
   { type: "vless", name: "vless", server: "192.0.2.1", port: 443, uuid: "11111111-2222-3333-4444-555555555555", tls: { enabled: true, servername: "example.com" } },
   { type: "vmess", name: "vmess", server: "192.0.2.2", port: 443, uuid: "11111111-2222-3333-4444-555555555555", alterId: 0, cipher: "auto", tls: true },

@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-"""Translation defects found by the A/B against mihomo's own parser.
-
-The A/B (run 38976227854) took 30 configs our pipeline drops from upstream's
-"verified" pool and dialled each one twice on the same runner: once through our
-parser + sing-box, once through mihomo's own subscription decoder. Controls
-guaranteed validity -- 8/8 published configs opened in both arms, and an
-unroutable 192.0.2.1 canary failed in both. Result: mihomo opened 4 that we
-could not. Two were xhttp (a transport sing-box does not implement, refused on
-purpose, so not a defect). The other two were ours:
-
-* a trojan link carrying `sni` but no explicit `security=tls` was emitted with
-  NO tls block at all -- a plaintext dial at a TLS server, guaranteed dead;
-* a trojan+ws link naming only `sni` got no Host header at all.
-
-The early-data case is measured over the whole feed rather than the sample:
-13 of 13 ws configs whose path carried `?ed=` died, against 13.4% survival for
-the rest, because the query was passed through as part of the request path.
-"""
 
 import base64
 import json
@@ -26,7 +8,6 @@ from tools.verify import parse_proxy_uri
 
 
 class TrojanTlsIsImplied(unittest.TestCase):
-    """Trojan has no plaintext mode: sni or any TLS material means TLS."""
 
     def test_sni_without_security_still_builds_tls(self):
         out = parse_proxy_uri("trojan://secret@1.2.3.4:443?sni=x.example.com&type=tcp&fp=chrome")
@@ -39,7 +20,6 @@ class TrojanTlsIsImplied(unittest.TestCase):
         self.assertIn("tls", out)
 
     def test_vless_is_not_treated_as_implied(self):
-        # The fix must not leak: vless really can be plaintext.
         out = parse_proxy_uri(
             "vless://user-id@1.2.3.4:443?encryption=none&security=none&type=tcp"
         )
@@ -47,7 +27,6 @@ class TrojanTlsIsImplied(unittest.TestCase):
 
 
 class WebSocketEarlyData(unittest.TestCase):
-    """`path=/x?ed=2560` is early data, not part of the request path."""
 
     def test_ed_query_is_split_out_of_the_path(self):
         out = parse_proxy_uri(
@@ -77,7 +56,6 @@ class WebSocketEarlyData(unittest.TestCase):
 
 
 class WebSocketHostFallback(unittest.TestCase):
-    """A ws link naming only sni still needs the Host header the front routes on."""
 
     def test_host_falls_back_to_sni(self):
         out = parse_proxy_uri(
@@ -95,7 +73,6 @@ class WebSocketHostFallback(unittest.TestCase):
 
 
 class VmessRawTransport(unittest.TestCase):
-    """`net=raw` is "no transport", exactly as the vless path already treats it."""
 
     def _vmess(self, **overrides):
         payload = {"add": "example.com", "port": "443", "id": "user-id", "aid": "0",

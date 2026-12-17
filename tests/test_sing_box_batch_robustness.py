@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""Batch-build robustness, found by the 2026-10-17 source hunt.
-
-Two failures, each of which cost an entire 22k-candidate measurement run:
-
-1. an `https://` proxy emitted `"tls": true`. sing-box wants a TLS object there
-   and refuses the whole config at startup ("cannot unmarshal bool into
-   HTTPOutboundOptions.OutboundTLSOptionsContainer.tls"). Our three original
-   feeds carry no http(s) URIs, so the bug stayed hidden until aggregator feeds
-   brought hundreds of them.
-2. any `check` failure raised, so one unbuildable outbound cost every candidate
-   in the batch instead of itself.
-"""
 import pathlib
 import sys
 import unittest
@@ -110,8 +98,6 @@ class TestOffenderDrop(PublicEndpointFixture, unittest.TestCase):
 
 
 class TestRealityPublicKey(PublicEndpointFixture, unittest.TestCase):
-    """A malformed `pbk` costs the whole batch at sing-box startup, so it has to
-    be rejected at build time, where it costs one candidate and gets a counter."""
 
     @staticmethod
     def _reality_uri(pbk: str) -> str:
@@ -122,7 +108,7 @@ class TestRealityPublicKey(PublicEndpointFixture, unittest.TestCase):
         return base + pbk
 
     def test_unpadded_base64url_key_is_accepted(self):
-        key = "A" * 43  # 43 base64url chars == 32 bytes
+        key = "A" * 43
         outbound = verify.parse_proxy_uri(self._reality_uri(key))
         self.assertEqual(outbound["tls"]["reality"]["public_key"], key)
 
@@ -137,7 +123,6 @@ class TestRealityPublicKey(PublicEndpointFixture, unittest.TestCase):
         self.assertEqual(outbound["tls"]["reality"]["public_key"], key)
 
     def test_bad_key_is_rejected_with_a_reason(self):
-        # "A" * 64 is deliberately absent: that is a valid 32-byte hex key.
         for bad in ("notakey", "A" * 40, "A" * 60, "aa!!bb"):
             with self.subTest(bad=bad):
                 with self.assertRaises(verify.UnsupportedConfig) as ctx:

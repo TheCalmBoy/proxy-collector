@@ -19,6 +19,8 @@ It runs in two places:
 | `workers/proxy-egress-ip-check/` | measures an exit's public IP and download speed |
 | `workers/proxy-pipeline-heartbeat/` | the Worker that wakes the pipeline every 30 min |
 | `CODE_MAP.json` | machine-readable map of the above |
+| `docs/INVARIANTS.md` | measured rationale behind the pipeline's rules; code carries no comments |
+| `docs/errors.md` | subscription Worker error codes |
 
 Every Worker lives under `workers/<name>/`, with its source in `src/index.js`
 and `wrangler.json` pointing `main` at that file. Wrangler bundles each `main`

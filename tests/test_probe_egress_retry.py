@@ -1,14 +1,3 @@
-"""A refused connection must not be believed on the first try.
-
-Curl exit 7 means "could not connect". On a runner that is already running
-one sing-box process with a listener per config, that is usually local
-exhaustion rather than a dead proxy: the published health data showed every
-survivor was shadowsocks and every vless/vmess/trojan was reported dead,
-which is a race between configs, not a property of the protocols.
-
-These tests pin the retry so the symptom cannot come back.
-"""
-
 import asyncio
 import sys
 import unittest
@@ -66,7 +55,7 @@ class RefusedConnectionRetries(unittest.TestCase):
 
         async def run(config_lines):
             attempts.append(config_lines)
-            return 35, ""  # TLS handshake error: the proxy answered.
+            return 35, ""
 
         with mock.patch.object(probe_egress, "_run_curl", run):
             result = asyncio.run(probe_egress._cloudflare_trace(30003))
@@ -90,8 +79,6 @@ class RefusedConnectionRetries(unittest.TestCase):
 
 class DefaultConcurrencyIsNotTheOldValue(unittest.TestCase):
     def test_phase_one_default_is_below_the_runaway_value(self):
-        # 750 was the default before the race was understood. It must not
-        # come back by accident, because it is what exhausted descriptors.
         source = (Path(__file__).resolve().parents[1] / "tools" / "probe_egress.py").read_text()
         for line in source.splitlines():
             if 'os.getenv("PROBE_CONCURRENCY"' in line:

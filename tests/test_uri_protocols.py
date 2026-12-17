@@ -1,21 +1,4 @@
 #!/usr/bin/env python3
-"""QUIC protocols the core supports must not be dropped at the scheme check.
-
-The allowlist held only vmess/vless/trojan/ss/socks/http, so hysteria2, tuic
-and anytls links were discarded before any probe ran. 17 of the 271 links in a
-live upstream feed were hysteria2, and they sat at a hard 0% survival for a
-reason that had nothing to do with the servers.
-
-sing-box 1.14 runs all three natively, and it also still ships the legacy
-shadowsocks stream ciphers that the old cipher list rejected. Every value
-allowed here was checked against `sing-box check` first.
-
-Rejections are asserted against ValueError rather than UnsupportedConfig: that
-class subclasses ValueError, and test_verify.py loads tools/verify.py a second
-time under the module name "verify", so in a full-suite run there are two
-distinct UnsupportedConfig class objects and assertRaises, which matches on
-identity, would let the real one through.
-"""
 
 import base64
 import unittest
@@ -48,7 +31,6 @@ class Hysteria2Tests(unittest.TestCase):
         self.assertEqual(out["tls"]["alpn"], ["h3"])
 
     def test_no_transport_block(self):
-        # QUIC carries no TCP transport; emitting one would be wrong.
         out = parse_proxy_uri("hysteria2://secret@1.2.3.4:443?sni=a.example")
         self.assertNotIn("transport", out)
 
@@ -101,14 +83,11 @@ class ShadowsocksCipherTests(unittest.TestCase):
         return f"ss://{auth}@1.2.3.4:8388#tag"
 
     def test_legacy_stream_ciphers_are_accepted(self):
-        # These are built into sing-box 1.14; rejecting them discarded working
-        # configs that appear throughout the upstream feeds.
         for method in ("aes-256-cfb", "aes-128-cfb", "aes-256-ctr", "rc4-md5", "chacha20-ietf", "xchacha20"):
             with self.subTest(method=method):
                 self.assertEqual(parse_proxy_uri(self.link(method))["method"], method)
 
     def test_bare_chacha20_is_still_rejected(self):
-        # The one name the core genuinely does not have.
         with self.assertRaises(ValueError) as raised:
             parse_proxy_uri(self.link("chacha20"))
         self.assertEqual(str(raised.exception), "unsupported_ss_method:chacha20")

@@ -1,27 +1,4 @@
 #!/usr/bin/env python3
-"""A/B: our sing-box translation vs mihomo's own subscription parser.
-
-Arm A -- tools/proxy_uri.py's parse_proxy_uri() -> sing-box config -> one socks inbound
-          per config.
-Arm B -- the *same raw share links* handed to mihomo as a subscription, so
-          mihomo's own parser builds the proxy -> one socks listener per config,
-          bound to that proxy by name.
-Both arms are probed by the SAME prober (verify._https_request) from the same
-machine at the same time. A config arm B opens and arm A cannot is therefore a
-defect in OUR translation, not a dead server and not a vantage difference.
-
-Two controls make a silently-broken harness impossible to miss:
-  * published control group -- configs we already publish; both arms must open
-    nearly all of them, or the harness itself is wrong;
-  * canary -- a config pointing at TEST-NET-1 (192.0.2.1), which is unroutable
-    by definition. Both arms MUST fail it. If a canary "succeeds", that arm is
-    bypassing its proxy (this is not hypothetical: a mihomo `type: file`
-    provider silently fell back to DIRECT until it was caught).
-
-Usage:
-    python3 tools/ab_translate.py --dry-run           # build+validate configs, no probes
-    python3 tools/ab_translate.py --sample 30 --control 8 --seed 1337
-"""
 
 from __future__ import annotations
 
@@ -43,7 +20,7 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-import verify  # noqa: E402  (reuse the production prober)
+import verify  # noqa: E402
 from tools.proxy_uri import uri_query_params, uri_scheme  # noqa: E402
 
 RAD_URL = os.getenv(
@@ -57,7 +34,6 @@ PUBLISHED_URL = os.getenv(
 PROBE_URL = os.getenv("AB_PROBE_URL", "https://www.gstatic.com/generate_204")
 PROBE_TIMEOUT = float(os.getenv("AB_PROBE_TIMEOUT", "10"))
 CONCURRENCY = int(os.getenv("AB_CONCURRENCY", "24"))
-# TEST-NET-1, RFC 5737: guaranteed unroutable. Never openable, by design.
 CANARY = ("vless://00000000-0000-0000-0000-000000000000@192.0.2.1:443"
           "?encryption=none&security=tls&sni=example.com&type=ws&path=%2F#canary")
 
@@ -67,7 +43,6 @@ SECRET_KEYS = {"uuid", "password", "id", "public_key", "private_key", "pbk", "si
 
 
 def _mask(obj):
-    """Redact credential-bearing fields before anything is printed or saved."""
     if isinstance(obj, dict):
         return {k: ("<masked>" if k.lower() in SECRET_KEYS else _mask(v)) for k, v in obj.items()}
     if isinstance(obj, list):
@@ -90,7 +65,6 @@ def _params(uri: str) -> dict[str, str]:
 
 
 def _is_suspect(uri: str) -> bool:
-    """The class we measured dying 7x more often than plain ss: TLS/transport."""
     q = _params(uri)
     sec = (q.get("security") or "").lower()
     if not sec and uri_scheme(uri) in ("trojan", "hysteria2"):
@@ -103,19 +77,16 @@ def load_sample(n_fail: int, n_control: int, seed: int, ids: str = "") -> tuple[
     try:
         pub = json.loads(_fetch(PUBLISHED_URL))
         live = {_base(c["uri"]) for c in pub.get("configs", []) if "://" in c.get("uri", "")}
-    except Exception as exc:  # a control group is mandatory, never silently skip it
+    except Exception as exc:
         raise SystemExit(f"cannot load published control set: {type(exc).__name__}: {exc}")
 
     rng = random.Random(seed)
     pool = [u for u in feed if u not in live and _is_suspect(u)]
-    pool = sorted(set(pool))          # deterministic before shuffling
+    pool = sorted(set(pool))
     rng.shuffle(pool)
     fails = pool[:n_fail]
 
     if ids:
-        # Pinned replay: re-dial the exact configs an earlier run named. The pool
-        # shifts between runs (the feed is live and our published set moves), so a
-        # pinned list is the only way to compare two builds on the same configs.
         want = {i.strip().upper() for i in ids.split(",") if i.strip()}
         fails = sorted({u for u in feed if verify._tag(u)[:12].upper() in want})
         missing = sorted(want - {verify._tag(u)[:12].upper() for u in fails})
@@ -132,13 +103,6 @@ def load_sample(n_fail: int, n_control: int, seed: int, ids: str = "") -> tuple[
 
 
 async def _probe_retry(port: int, repeat: int) -> tuple[bool, float | None]:
-    """Probe one config up to `repeat` times; it counts as open if ANY try works.
-
-    One attempt cannot separate "our translation emitted a broken config" from
-    "this entry is flaky right now". At 4 mismatches out of 30 that difference
-    decides the verdict, and the same entry did open under mihomo while failing
-    under ours, then behave differently on the next run.
-    """
     latency: float | None = None
     for _ in range(max(1, repeat)):
         ok, latency = await verify._https_request(port, PROBE_URL, PROBE_TIMEOUT)
@@ -148,7 +112,6 @@ async def _probe_retry(port: int, repeat: int) -> tuple[bool, float | None]:
 
 
 async def _probe_all(ports: dict[str, int], label: str) -> dict[str, dict]:
-    """Probe every uri's socks port with the production prober."""
     sem = asyncio.Semaphore(CONCURRENCY)
     out: dict[str, dict] = {}
 
@@ -169,7 +132,6 @@ async def _probe_all(ports: dict[str, int], label: str) -> dict[str, dict]:
 
 
 def arm_a(fails: list[str], controls: list[str], canary: list[str]) -> dict[str, dict]:
-    """Our translation: verify.py parser -> sing-box."""
     uris = fails + controls + canary
     config, records, stats = verify.build_sing_box_config(uris)
     ports = {r["uri"]: r["port"] for r in records}
@@ -209,14 +171,6 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
 
 def arm_b_selector(fails: list[str], controls: list[str], canary: list[str],
                    root: pathlib.Path) -> dict[str, dict]:
-    """mihomo's own parser, driven through a selector group + one mixed port.
-
-    Why not `listeners`: a listener's `proxy:` field cannot resolve a proxy that
-    arrived through a *provider*. Measured in run 38975337589 -- every listener
-    logged "parse failed: proxy ab-N not found" and the arm opened 0/39, control
-    group included. A selector group resolves provider members normally (its
-    `all` list is the proof), so the selection is switched per config instead.
-    """
     uris = fails + controls + canary
     names = [f"ab-{i}" for i in range(len(uris))]
     feed_port, ctrl_port, mixed_port = 8099, 9099, 22900
@@ -263,12 +217,6 @@ rules:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode() or "{}")
 
-    # _base() first: mihomo takes everything after the FIRST "#" as the proxy
-    # name, so a link that already carries a fragment (#canary) would register as
-    # "canary#ab-9" and could never be selected.
-    # Readiness is mandatory and explicit: if either the provider or the group
-    # membership is wrong, this arm reports nothing rather than measurements of
-    # an empty proxy list. That is the bug that voided the previous run.
     ready, deadline = False, time.time() + 45
     while time.time() < deadline:
         try:
@@ -291,8 +239,6 @@ rules:
         out: dict[str, dict] = {}
         for u, n in zip(uris, names):
             if n not in members:
-                # mihomo's own parser refused this link: that is a finding, not a
-                # reason to void the run.
                 out[u] = {"ok": False, "latency_ms": None, "error": "mihomo_parser_dropped"}
                 continue
             try:
@@ -411,11 +357,7 @@ def main() -> int:
     payload = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "probe_url": PROBE_URL,
-        # Recorded so an identical config set can be replayed later; ids are
-        # sha256 prefixes, never credentials.
         "sample_ids": [verify._tag(u)[:12] for u in fails],
-        # Controls are recorded by id too: a control miss (7/8) is only
-        # actionable if you can say which config missed.
         "control_ids": [verify._tag(u)[:12] for u in controls],
         "counts": {"sampled": len(fails), "controls": len(controls)},
         "opened": {

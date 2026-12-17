@@ -1,11 +1,3 @@
-"""Base64-only upstreams are decoded before the per-line dedup -- and nothing else is.
-
-Some feeds publish only a base64 sibling, with no plain URI list, so the feed
-body is sniffed and decoded. Sniffing the WHOLE body matters: an HTML or JSON
-error page must never be decoded into noise, because that would look like a
-source that returned nothing rather than a source that was never readable.
-"""
-
 import base64
 import importlib.util
 import sys
@@ -13,10 +5,6 @@ import types
 import unittest
 from pathlib import Path
 
-# main.py imports geoip2, a CI-only dependency, and run_tests.py SKIPS a module
-# whose imports are missing. Without this stub these tests would silently never
-# run. find_spec returns None for a missing top-level module rather than raising,
-# so the RESULT must be checked, not just the exception.
 if "geoip2" not in sys.modules:
     spec_found = None
     try:
@@ -84,8 +72,6 @@ class TestDecodeBase64Feed(unittest.TestCase):
         self.assertEqual(main.decode_base64_feed(body), body)
 
     def test_prose_before_base64_is_not_decoded(self):
-        # One prose line means the body is not pure base64. Decoding it anyway
-        # yields noise instead of the configs it wraps.
         body = "Refresh: 6h\n" + _b64(PLAIN)
         self.assertEqual(main.decode_base64_feed(body), body)
 

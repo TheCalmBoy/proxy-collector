@@ -1,23 +1,3 @@
-"""Report configs whose published country tag disagrees with measured egress.
-
-main.py writes the country tag from a GeoIP lookup on the proxy's *server* IP
-(main.py:853), while tools/probe_egress.py measures where the connection
-actually leaves. Those are different facts: an OVH box registered in Frankfurt
-can exit in London, and then "DE-DC-AS51167-66D0621B" is a wrong answer to
-"give me a German server". The subscription Worker already groups on the egress
-country (see references/fixture-keyed-tests-hide-broken-joins.md), so this is
-not a publish bug -- it is an upstream drift signal.
-
-Nothing here blocks a run. It prints the disagreement ratio and the worst
-offenders so the two geolocation paths can be compared, and exits non-zero only
-when the ratio passes --max-mismatch, so a pipeline can gate on it if it wants.
-
-Usage:
-    python3 tools/country_consistency.py \
-        --feed ../proxy-collector/gh-pages/all.txt \
-        --health ../proxy-collector/gh-pages/egress-health.json
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -31,11 +11,8 @@ from urllib.parse import unquote
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.proxy_uri import endpoint_host_port
 
-# The tag is the first dash-separated field of the URI fragment:
-#   <CC>-<RES|DC|UNKNOWN>-<AS>-<HEXID>
 TAG_RE = re.compile(r"^([A-Z]{2}|ZZ)-")
 
-# user:pass@host:port out of ss://, vmess://, vless://, trojan://
 ENDPOINT_SCHEMES = frozenset({"ss", "vmess", "vless", "trojan"})
 
 
@@ -50,12 +27,6 @@ def load(feed_path: Path, health_path: Path) -> tuple[list[str], dict]:
 
 
 def index_health(health: dict) -> dict[tuple[str, int], dict]:
-    """Index the health document by (server, port).
-
-    The health key and the feed's fragment id are NOT the same function -- on
-    live data their intersection is empty -- so (server, port) is the only
-    join that works. Same reason the Worker uses the same key.
-    """
     out: dict[tuple[str, int], dict] = {}
     for row in (health.get("configs") or {}).values():
         server = str(row.get("server") or "").strip().lower()
@@ -122,7 +93,24 @@ def pct(part: float, whole: float) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=(
+        'Report configs whose published country tag disagrees with measured egress.\n'
+        '\n'
+        "main.py writes the country tag from a GeoIP lookup on the proxy's *server* IP\n"
+        '(main.py:853), while tools/probe_egress.py measures where the connection\n'
+        'actually leaves. Those are different facts: an OVH box registered in Frankfurt\n'
+        'can exit in London, and then "DE-DC-AS51167-66D0621B" is a wrong answer to\n'
+        '"give me a German server". The subscription Worker already groups on the egress\n'
+        'country (see references/fixture-keyed-tests-hide-broken-joins.md), so this is\n'
+        'not a publish bug -- it is an upstream drift signal.\n'
+        '\n'
+        'Nothing here blocks a run. It prints the disagreement ratio and the worst\n'
+        'offenders so the two geolocation paths can be compared, and exits non-zero only\n'
+        'when the ratio passes --max-mismatch, so a pipeline can gate on it if it wants.\n'
+        '\n'
+        'Usage:\n'
+        '    python3 tools/country_consistency.py         --feed ../proxy-collector/gh-pages/all.txt         --health ../proxy-collector/gh-pages/egress-health.json\n'
+    ))
     parser.add_argument("--feed", type=Path, required=True)
     parser.add_argument("--health", type=Path, required=True)
     parser.add_argument(

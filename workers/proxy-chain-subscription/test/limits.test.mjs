@@ -2,19 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { reply } from "../src/index.js";
 
-// The worker deliberately has NO size caps: no per-entry byte limit, no entry
-// count limit, and no response byte budget. This file pins that contract, so
-// re-adding a cap has to be a deliberate act rather than an accident.
-//
-// The fixture below is 110 countries x 60 exits. It used to exceed the old
-// 900 KB budget and get trimmed to a prefix; it must now arrive whole.
 
 const byteLength = (text) => new TextEncoder().encode(text).length;
 
 const code = (i) => String.fromCharCode(65 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26));
 const CODES = Array.from({ length: 110 }, (_, i) => code(i));
-const PER_COUNTRY = 60; // per-country capping is a separate knob, still in force
-const TOTAL_EXITS = CODES.length * PER_COUNTRY; // 6600
+const PER_COUNTRY = 60;
+const TOTAL_EXITS = CODES.length * PER_COUNTRY;
 
 const FEED = CODES.flatMap((c, ci) =>
   Array.from({ length: PER_COUNTRY }, (_, k) => `http://203.0.${ci}.${k + 1}:8080#${c}-${k + 1}`)
@@ -39,7 +33,6 @@ function serveFeed() {
   };
 }
 
-// ---------- reply() no longer trims ----------
 
 test("reply returns a body of any size untouched", async () => {
   const body = "x".repeat(2_000_000);
@@ -50,13 +43,12 @@ test("reply returns a body of any size untouched", async () => {
 });
 
 test("reply keeps multibyte text whole", async () => {
-  const body = "\u20ac".repeat(300_001); // 900_003 bytes
+  const body = "\u20ac".repeat(300_001);
   const res = reply(body);
   assert.equal(res.headers.get("x-body-truncated"), null);
   assert.equal(await res.text(), body);
 });
 
-// ---------- an oversized feed arrives whole ----------
 
 test("a feed past the old 900 KB budget renders every exit, not a prefix", async () => {
   serveFeed();
@@ -78,19 +70,15 @@ test("a feed past the old 900 KB budget renders every exit, not a prefix", async
 
   assert.equal(res.status, 200);
   assert.ok(chunks > 1, `expected a streamed body, got ${chunks} chunk(s)`);
-  // Nothing reports a trim, because nothing is trimmed any more.
   assert.equal(res.headers.get("x-body-truncated"), null);
   assert.equal(res.headers.get("x-exits-dropped"), null);
 
-  // Every exit is present: one dialer-proxy line per chained exit.
   const chained = [...body.matchAll(/^    dialer-proxy: (".*")$/gm)].length;
   assert.equal(chained, TOTAL_EXITS * 2, `expected ${TOTAL_EXITS * 2} exit variants, saw ${chained}`);
   assert.ok(chained > 10_000, "the regression fixture must exercise a 10k+ profile");
 
-  // And the body really is past the budget that used to bind here.
   assert.ok(byteLength(body) > 900_000, `body was only ${byteLength(body)} bytes`);
 
-  // Every exit stays reachable: no group may reference a proxy that is gone.
   const proxyNames = [...body.matchAll(/^    name: (".*")$/gm)].map((m) => m[1]);
   const groupNames = [...body.matchAll(/^  - name: (".*")$/gm)].map((m) => m[1]);
   const defined = new Set([...proxyNames, ...groupNames]);
@@ -100,7 +88,6 @@ test("a feed past the old 900 KB budget renders every exit, not a prefix", async
   console.log(`      (${chained} exits, ${byteLength(body)} bytes, ${elapsed}ms)`);
 });
 
-// ---------- no entry count cap ----------
 
 test("more entrypoints than the old 90 cap are all kept", async () => {
   serveFeed();
@@ -114,7 +101,6 @@ test("more entrypoints than the old 90 cap are all kept", async () => {
   assert.equal(body.includes("ET201"), false, "the request only carried 200 entries");
 });
 
-// ---------- no per-entry byte cap ----------
 
 test("an entry longer than the old 9000-byte cap is accepted", async () => {
   serveFeed();
@@ -126,7 +112,6 @@ test("an entry longer than the old 9000-byte cap is accepted", async () => {
   assert.ok((await res.text()).includes("ET1"), "the long entry should be rendered");
 });
 
-// ---------- what is still rejected ----------
 
 test("an empty entry64 is still an error", async () => {
   serveFeed();

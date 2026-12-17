@@ -1,15 +1,4 @@
 #!/usr/bin/env python3
-"""Regenerate or verify the mechanical fields of CODE_MAP.json.
-
-Narrative fields are preserved. Mechanical fields are recomputed from the
-working tree: test file lists and count, tracked Python source files with
-line/byte counts, Worker source paths with line/byte counts, subscription
-Worker limits, and the workflow file set.
-
-Usage:
-    python3 scripts/update_code_map.py           rewrite CODE_MAP.json
-    python3 scripts/update_code_map.py --check   exit 1 if CODE_MAP.json drifts
-"""
 
 import argparse
 import ast
@@ -247,7 +236,18 @@ def drift_paths(old, new, prefix=""):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=(
+        'Regenerate or verify the mechanical fields of CODE_MAP.json.\n'
+        '\n'
+        'Narrative fields are preserved. Mechanical fields are recomputed from the\n'
+        'working tree: test file lists and count, tracked Python source files with\n'
+        'line/byte counts, Worker source paths with line/byte counts, subscription\n'
+        'Worker limits, and the workflow file set.\n'
+        '\n'
+        'Usage:\n'
+        '    python3 scripts/update_code_map.py           rewrite CODE_MAP.json\n'
+        '    python3 scripts/update_code_map.py --check   exit 1 if CODE_MAP.json drifts\n'
+    ))
     parser.add_argument(
         "--check",
         action="store_true",

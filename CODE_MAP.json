@@ -35,7 +35,7 @@
   "cf_workers": {
     "proxy-chain-subscription": {
       "path": "workers/proxy-chain-subscription/",
-      "file": "src/index.js (1613 lines, 74087 bytes)",
+      "file": "src/index.js (1540 lines, 68897 bytes)",
       "endpoint": "GET /sub and GET /version",
       "purpose": "Subscription endpoint. Reads base64 entrypoint URIs (entry64: a node link, or a worker-internal masque:// shape), chains feed exits behind EACH entrypoint with dialer-proxy, renders the result in the client's format, labels exits with plain Muse accessible/blocked verdicts, and tiers the Best group by Muse access before quality score.",
       "format_detection": "User-Agent first (clash/mihomo/stash -> mihomo, sing-box/nekobox -> sing-box, xray/v2rayng/mahsa -> links); ?format= overrides",
@@ -72,13 +72,13 @@
     },
     "proxy-egress-ip-check": {
       "path": "workers/proxy-egress-ip-check/",
-      "file": "src/index.js (156 lines, 5407 bytes)",
+      "file": "src/index.js (154 lines, 5390 bytes)",
       "purpose": "Egress IP verification. Downloads a payload and streams it back so the probe can measure real throughput.",
       "apis_used": ["api.ffraud.com"],
       "key_functions": ["json", "isIpAddress", "addressFamily", "downloadResponse"]
     },
     "proxy-pipeline-heartbeat": {
-      "source": "workers/proxy-pipeline-heartbeat/src/index.js (69 lines, 2987 bytes)",
+      "source": "workers/proxy-pipeline-heartbeat/src/index.js (43 lines, 1415 bytes)",
       "purpose": "The pipeline's only clock. A 30-min Cloudflare cron POSTs repository_dispatch(update-now) to GitHub; update.yml collects, publishes, and chains probe-egress. Stateless: one POST per beat, no decisions, no counter.",
       "cron": "*/30 * * * *",
       "env_vars_required": ["GITHUB_TOKEN"],
@@ -133,21 +133,21 @@
   },
   "python_source": {
     "main.py": {
-      "lines": 925,
-      "bytes": 39053,
+      "lines": 663,
+      "bytes": 22071,
       "purpose": "Core collection pipeline; writes output/ (all.txt, countries/, base64, manifest.json, source_map.json, ATTRIBUTION.txt)"
     },
     "run_tests.py": "Runs the test suite without a container or package install; `python3 run_tests.py [name-fragment]`",
     "tools/": {
-      "verify.py": "70462 bytes, 1605 lines - TCP/HTTP/Speed gates and proxy scoring",
-      "probe_egress.py": "72125 bytes, 1699 lines - Egress IP probing",
-      "country_consistency.py": "5217 bytes, 139 lines - Country verification",
-      "ipapi_proxy_pool.py": "4903 bytes, 141 lines - ip-api egress proxy pool sidecar",
-      "s3diag.py": "10172 bytes, 232 lines - Stage 3 failure classification",
-      "ab_translate.py": "19543 bytes, 442 lines - Translation helpers for A/B experiment artifacts",
-      "endpoint_safety.py": "4741 bytes, 147 lines - Public DNS resolution and pinned endpoint safety checks",
-      "source_retries.py": "575 bytes, 20 lines - Capped Retry-After policy for upstream source requests",
-      "proxy_uri.py": "26072 bytes, 671 lines - The one shared proxy share-link parser for every pipeline stage"
+      "verify.py": "43515 bytes, 1181 lines - TCP/HTTP/Speed gates and proxy scoring",
+      "probe_egress.py": "46370 bytes, 1293 lines - Egress IP probing",
+      "country_consistency.py": "4950 bytes, 127 lines - Country verification",
+      "ipapi_proxy_pool.py": "2994 bytes, 108 lines - ip-api egress proxy pool sidecar",
+      "s3diag.py": "7071 bytes, 177 lines - Stage 3 failure classification",
+      "ab_translate.py": "15845 bytes, 384 lines - Translation helpers for A/B experiment artifacts",
+      "endpoint_safety.py": "3742 bytes, 129 lines - Public DNS resolution and pinned endpoint safety checks",
+      "source_retries.py": "427 bytes, 17 lines - Capped Retry-After policy for upstream source requests",
+      "proxy_uri.py": "17835 bytes, 534 lines - The one shared proxy share-link parser for every pipeline stage"
     },
     "tracked_tools_python_files": [
       "tools/ab_translate.py", "tools/country_consistency.py", "tools/endpoint_safety.py",
@@ -206,11 +206,11 @@
     "2026-10-15": "ECH output format corrected; round-robin across entrypoints fixed; whole-node byte capping; direct rules for private ranges; ?secure=1 and ?ech=embed added.",
     "2026-10-16": "The three size caps (per-entry bytes, entry count, response bytes) were removed: the worker now renders the whole feed. They only ever mattered for an unauthenticated public endpoint, and they cost a binary-search re-render whenever the feed grew. The tester's six silent field losses were fixed the same day (reality emitted without enabled, alpn, insecure, fp, httpupgrade/h2, hy2/tuic/anytls, vmess tls) - 0xRadikal 13.46% -> 23.61%, whitedns 5.96% -> 15.17%. patterniha/Free-Configs was removed at 0.0% in two full runs (dead pinned edge, handshake-dropped SNI names measured from inside Iran). Later the same day the heartbeat was consolidated: two source copies of one deployed Worker existed (heartbeat/ and workers/proxy-pipeline-heartbeat/, same name), the beat moved from */15 to */30 so the chain fits inside its own beat, the orphaned standalone-probe dispatch was dropped, and freshness-watchdog.yml plus tools/freshness_watch.py were deleted.",
     "2026-10-17": "Subscription worker: masque:// entrypoints added. Cloudflare WARP over HTTP/2 is a config-only proxy - mihomo has no masque node scheme - so the worker transcodes a worker-internal URI (server, port, private-key, public-key, ip, ipv6, sni, network, mtu, handshake-timeout) into a type: masque proxy block and refuses the formats that cannot express it (406 masque_entry_requires_mihomo_format). The same day the entrypoint round-robin from 2026-10-15 was reverted: it gave each exit a single entrypoint, so an exit was reachable through one hop only (148 exits via ET1, 147 via ET2 on a 295-exit feed) and the loss was invisible - the proxy count still looked right and the config still validated. Every exit is now rendered once per entrypoint, named ETn - <exit>, each dialing through its own entrypoint.",
-    "2026-12-17": "Worker sources moved under workers/<name>/src/index.js. The Gemini egress signal was replaced by a Muse access verdict (accessible/blocked/unknown from a bounded muse.ai page probe) with plain Muse check/cross config names and a Best group that excludes blocked exits and prefers accessible ones. Egress quality ranking moved to median fraud/speed, log-scale latency, and stability penalties. CODE_MAP.json mechanical fields are now regenerated and guarded by scripts/update_code_map.py. Python proxy URI parsing was deduplicated into tools/proxy_uri.py; the probe stage gained the hysteria2/tuic/anytls schemes and TLS/transport fields its stale parser copy had been dropping after Phase 1 verified them."
+    "2026-12-17": "Worker sources moved under workers/<name>/src/index.js. The Gemini egress signal was replaced by a Muse access verdict (accessible/blocked/unknown from a bounded muse.ai page probe) with plain Muse check/cross config names and a Best group that excludes blocked exits and prefers accessible ones. Egress quality ranking moved to median fraud/speed, log-scale latency, and stability penalties. CODE_MAP.json mechanical fields are now regenerated and guarded by scripts/update_code_map.py. Python proxy URI parsing was deduplicated into tools/proxy_uri.py; the probe stage gained the hysteria2/tuic/anytls schemes and TLS/transport fields its stale parser copy had been dropping after Phase 1 verified them. Code comments and docstrings were removed across the repo; the durable rationale they carried moved to docs/INVARIANTS.md."
   },
   "paths": {
     "dashboard/": "Static dashboard source copied to the published gh-pages index.",
-    "docs/": "Maintainer-facing references, including Worker error codes.",
+    "docs/": "Maintainer-facing references: INVARIANTS.md (measured rationale; code carries no comments) and Worker error codes.",
     "scripts/check.sh": "Runs the required Python, Worker, and Mihomo baseline checks.",
     "scripts/install-mihomo.sh": "Installs the pinned Mihomo binary used by validation.",
     "tools/endpoint_safety.py": "Resolves public endpoints, pins IPs, and bounds DNS prewarming.",

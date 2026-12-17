@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Test SOCKS5 CONNECT helpers used by the Phase 1 verifier."""
 
 import asyncio
 import struct
@@ -15,7 +14,7 @@ class Socks5HelpersTests(unittest.IsolatedAsyncioTestCase):
         writer = mock.Mock()
         writer.drain = mock.AsyncMock()
         reader = asyncio.StreamReader()
-        reader.feed_data(b"\x05\x02")  # server requires username/password
+        reader.feed_data(b"\x05\x02")
         reader.feed_eof()
 
         with self.assertRaises(OSError):
@@ -25,7 +24,7 @@ class Socks5HelpersTests(unittest.IsolatedAsyncioTestCase):
         writer = mock.Mock()
         writer.drain = mock.AsyncMock()
         reader = asyncio.StreamReader()
-        reader.feed_data(b"\x05\x00")  # server selects no authentication
+        reader.feed_data(b"\x05\x00")
         reader.feed_eof()
 
         self.assertEqual(await _read_socks5_greeting(reader, writer), b"\x05\x00")
@@ -195,8 +194,6 @@ class Socks5HelpersTests(unittest.IsolatedAsyncioTestCase):
             tcp_rate = await verify._tcp_reliability({"port": 30000}, None)
             https_rate = await verify._https_reliability({"port": 30000}, None)
 
-        # Each stage runs 20 probes and sleeps 19 times (no sleep before the
-        # first round), and the stages are sequential, never concurrent.
         self.assertEqual(socks_calls, 20)
         self.assertEqual(https_calls, 20)
         self.assertEqual(sleeps, 38)

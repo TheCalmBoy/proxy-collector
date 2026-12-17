@@ -1,9 +1,3 @@
-"""The UDP probe must actually be capable of succeeding.
-
-Stage 2 has reported "UDP capable: 0/N" in every run so far. That number is
-only meaningful if the probe can return True, so these tests exercise it
-against a real local responder rather than trusting a negative result.
-"""
 import asyncio
 import unittest
 

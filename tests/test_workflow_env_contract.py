@@ -1,20 +1,3 @@
-"""Guard the scheduled pipeline against restating code defaults in the workflow.
-
-The bug this exists for: tools/verify.py's speed floor was raised from 0.100 to
-1.0 MB/s in d2a19fd, and update.yml kept passing VERIFY_MIN_SPEED_MB_S='0.100'
-as an explicit env override. The override won, so every scheduled run verified
-at 0.1 MB/s while the code and the commit message said 1.0. 31 of 286 published
-configs were under the floor they were supposed to be held to, and the
-subscription worker printed those rates into config names.
-
-Nothing failed. The commit that "raised the floor" never ran at that floor.
-
-So: for every VERIFY_*_default that verify.py reads from the environment, the
-workflow must not restate a different literal. Passing the input through, or
-omitting the key entirely, both satisfy this; overriding to a conflicting
-value does not.
-"""
-
 from __future__ import annotations
 
 import os
@@ -32,7 +15,6 @@ def workflow_env_text() -> str:
 
 
 def verify_env_defaults() -> dict[str, str]:
-    """Map VERIFY_* env var -> the literal default verify.py falls back to."""
     text = VERIFY.read_text(encoding="utf-8")
     out: dict[str, str] = {}
     for m in re.finditer(
@@ -43,13 +25,6 @@ def verify_env_defaults() -> dict[str, str]:
 
 
 def workflow_overrides() -> dict[str, str]:
-    """Map VERIFY_* -> the literal the workflow pins it to, if any.
-
-    Workflow values look like ``${{ inputs.min_speed_mb_s || '1.0' }}``, so the
-    literal is nested inside an expression and is not at the end of the line.
-    Match the last quoted numeric literal anywhere in the value. A value with
-    no numeric literal at all is not a pinned default and is skipped.
-    """
     out: dict[str, str] = {}
     for m in re.finditer(
         r"^\s*(VERIFY_[A-Z0-9_]+):\s*(.+?)\s*$", workflow_env_text(), re.M
@@ -66,7 +41,6 @@ class WorkflowDoesNotRestateCodeDefaultsTests(unittest.TestCase):
         self.assertTrue(WORKFLOW.is_file(), f"missing {WORKFLOW}")
 
     def test_workflow_floor_matches_code_floor(self):
-        """The specific regression: 0.100 here overrode 1.0 in the code."""
         defaults = verify_env_defaults()
         self.assertIn("VERIFY_MIN_SPEED_MB_S", defaults, "verify.py lost its floor env")
         code_floor = float(defaults["VERIFY_MIN_SPEED_MB_S"])
@@ -84,20 +58,19 @@ class WorkflowDoesNotRestateCodeDefaultsTests(unittest.TestCase):
             )
 
     def test_no_verify_env_is_pinned_to_a_conflicting_literal(self):
-        """General form of the same guard across every VERIFY_* knob."""
         defaults = verify_env_defaults()
         pinned = workflow_overrides()
         conflicts = []
         for name, workflow_value in sorted(pinned.items()):
             if name not in defaults:
-                continue  # not a verify.py default; outside this guard's scope
+                continue
             try:
                 if float(workflow_value) != float(defaults[name]):
                     conflicts.append(
                         f"{name}: workflow={workflow_value} verify.py={defaults[name]}"
                     )
             except ValueError:
-                continue  # non-numeric default (e.g. a URL); not comparable
+                continue
         self.assertEqual(
             conflicts, [],
             "workflow env conflicts with verify.py defaults; the workflow wins:\n  "
@@ -105,30 +78,17 @@ class WorkflowDoesNotRestateCodeDefaultsTests(unittest.TestCase):
         )
 
     def test_concurrency_knobs_keep_their_proven_values(self):
-        """Regression guard for values chosen by measurement, not defaults."""
         text = workflow_env_text()
         self.assertIn("VERIFY_SPEED_CONCURRENCY", text)
-        # 40 came out of a seven-arm sweep; 0 means verify every survivor.
         self.assertRegex(text, r"VERIFY_SPEED_CONCURRENCY:.*\|\|\s*'40'")
         self.assertRegex(text, r"VERIFY_LIMIT:.*\|\|\s*'0'")
 
 
 def dispatch_input_defaults() -> dict[str, str]:
-    """Map workflow_dispatch input name -> its declared default.
-
-    This is the layer that actually decides the value. A bare `gh workflow run`
-    passes no inputs, so ``${{ inputs.X || 'literal' }}`` resolves to the input's
-    OWN default and the `||` fallback is dead code. Checking only the env line
-    is what let 0.100 survive on line 55 while line 320 read 1.0, so run
-    36557357087 logged ">=100 KB/s" and published 38 configs under the floor.
-    """
     out: dict[str, str] = {}
     text = workflow_env_text()
     start = text.find("workflow_dispatch:")
     block = text[start:] if start != -1 else text
-    # Indentation-driven, not pattern-driven: keys sit at 6 spaces and their
-    # attributes at 8, and a key may be followed by comment lines, so a single
-    # multiline regex over (key + attributes) silently matches nothing.
     current = None
     for line in block.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
@@ -147,7 +107,6 @@ def dispatch_input_defaults() -> dict[str, str]:
 
 
 class DispatchInputDefaultsMatchCodeTests(unittest.TestCase):
-    """The input default is the effective floor, so it must match verify.py."""
 
     def test_min_speed_input_default_matches_verify_floor(self):
         defaults = verify_env_defaults()
@@ -175,7 +134,6 @@ class DispatchInputDefaultsMatchCodeTests(unittest.TestCase):
             )
 
     def test_no_dispatch_input_default_contradicts_its_env_line(self):
-        """Every numeric input default must equal the value its env line uses."""
         env_pins = workflow_overrides()
         problems = []
         for input_name, default in sorted(dispatch_input_defaults().items()):
@@ -197,25 +155,6 @@ class DispatchInputDefaultsMatchCodeTests(unittest.TestCase):
 
 
 class ScheduleOrderingTests(unittest.TestCase):
-    """The pipeline has exactly ONE clock: the external Cloudflare heartbeat.
-
-    History, why this shape: two crons (update :05/:35 + watchdog */10) plus an
-    external heartbeat produced double-runs and stacked queued probes, and the
-    2026-10-01 freeze proved GitHub's free-tier schedule: skips ticks. Every
-    GitHub ``schedule:`` cron is gone, and the 2026-10-16 cleanup removed the
-    second dispatch path with it. The only activator is now:
-
-        workers/proxy-pipeline-heartbeat/wrangler.json crons */30
-          -> repository_dispatch(update-now) straight into update.yml
-          -> update.yml's chain step dispatches probe-egress.yml on publish.
-
-    What this class pins down:
-      * no GitHub schedule: cron remains in any heavy workflow (a re-added cron
-        IS the bug this class was born to catch);
-      * the Cloudflare beat config still exists and ticks every 30 minutes;
-      * the probe has no schedule: AND no repository_dispatch of its own --
-        it is reached only by the chain, so it cannot fire un-ordered.
-    """
 
     WORKFLOWS = REPO / ".github/workflows"
     PRODUCER = WORKFLOWS / "update.yml"
@@ -223,12 +162,6 @@ class ScheduleOrderingTests(unittest.TestCase):
     HEARTBEAT = REPO / "workers" / "proxy-pipeline-heartbeat" / "wrangler.json"
 
     def schedule_crons(self, path: Path) -> list[int]:
-        """The minute-of-hour for every schedule entry, in file order.
-
-        Only the minute field is read; the rest of the expression (hour, day of
-        month, month, day of week) is fixed to ``*`` in every cron in this repo.
-        Returns [] when the workflow has no schedule: block at all.
-        """
         minutes = []
         in_schedule = False
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -240,9 +173,7 @@ class ScheduleOrderingTests(unittest.TestCase):
                 continue
             if in_schedule:
                 if stripped and not stripped.startswith(("#", "-")):
-                    break  # next key: repository_dispatch:, workflow_dispatch:, ...
-                # Only real `- cron: ...` list items count; schedule blocks
-                # carry explanatory comments that mention cron expressions.
+                    break
                 if (m := re.search(r'^- cron:\s*"?([^"\n]+?)"?\s*$', stripped)):
                     fields = m.group(1).split()
                     self.assertEqual(len(fields), 5,
@@ -258,13 +189,6 @@ class ScheduleOrderingTests(unittest.TestCase):
         return minutes
 
     def test_no_github_schedule_remains(self):
-        """No GitHub schedule: cron may reappear on any heavy workflow.
-
-        The Cloudflare heartbeat is the single clock. A re-added GitHub
-        schedule: here is exactly the 2026-10-01 bug (two flaky clocks ->
-        double-runs, queue stacks, skipped ticks), so the absence is the
-        contract, not an oversight.
-        """
         for path in (self.PRODUCER, self.CONSUMER):
             self.assertTrue(path.is_file(), f"missing {path}")
             self.assertEqual(
@@ -274,17 +198,6 @@ class ScheduleOrderingTests(unittest.TestCase):
             )
 
     def test_cloudflare_heartbeat_is_the_sole_clock(self):
-        """The one clock that remains is the Cloudflare Worker's 30-min cron.
-
-        If this file or its */30 schedule disappears, nothing in the repo can
-        start an update or a probe on its own - the pipeline silently stops.
-
-        The period is pinned deliberately: a 15-min beat made the next tick land
-        mid-chain (update + its chained probe is ~11.7 min median, 18.4 worst
-        case), so runs queued on their concurrency group and probes fired twice
-        per published pool. 30 min is the value that keeps the chain inside its
-        own beat.
-        """
         self.assertTrue(
             self.HEARTBEAT.is_file(),
             "workers/proxy-pipeline-heartbeat/wrangler.json is missing; "
@@ -296,9 +209,6 @@ class ScheduleOrderingTests(unittest.TestCase):
             "the Cloudflare heartbeat must stay on a */30 cron; a faster beat "
             "lands mid-chain, and a slower one leaves the published pool stale",
         )
-        # The beat must reach update.yml directly: no intermediate decider, and
-        # no standalone probe. A second dispatch path is what made the timings
-        # unreadable (two probes per pool, probes with no new pool between).
         producer = self.PRODUCER.read_text(encoding="utf-8")
         self.assertIn("types: [update-now, update-proxy-database]", producer,
                       "update.yml must keep the repository_dispatch types the "
@@ -311,21 +221,12 @@ class ScheduleOrderingTests(unittest.TestCase):
         )
 
     def test_probe_has_no_own_activator(self):
-        """The probe must not fire on its own - only the chain reaches it.
-
-        probe-egress.yml must have NO schedule: and NO repository_dispatch:
-        of its own. The only path into it is update.yml's chain step
-        (`gh workflow run probe-egress.yml`). Any independent trigger means
-        the probe can measure a pool that was not just published, which is
-        the ordering bug the chain was built to kill.
-        """
         consumer = self.CONSUMER.read_text(encoding="utf-8")
         self.assertEqual(
             self.schedule_crons(self.CONSUMER), [],
             "probe-egress.yml has its own cron again; the chain (update.yml "
             "dispatches it after publish) was broken",
         )
-        # No repository_dispatch block at all: the probe is not a dispatch target.
         in_on = False
         saw_rd = False
         for line in consumer.splitlines():
@@ -345,7 +246,6 @@ class ScheduleOrderingTests(unittest.TestCase):
         )
 
     def test_update_dispatches_the_probe(self):
-        """update.yml's chain step hands off to the probe on publish."""
         text = self.PRODUCER.read_text(encoding="utf-8")
         self.assertIn("gh workflow run probe-egress.yml", text,
                       "update.yml must chain the probe after publish; without "
@@ -353,37 +253,13 @@ class ScheduleOrderingTests(unittest.TestCase):
         self.assertIn("gh workflow run probe-egress.yml --ref main", text)
 
     def test_update_has_actions_permission_for_the_dispatch(self):
-        """The chain uses `gh workflow run`, which needs actions:write on the
-        job token. If the permissions block drops it, the chain dispatch is a
-        401 and the probe never runs on its own."""
         text = self.PRODUCER.read_text(encoding="utf-8")
         self.assertRegex(text, r"actions:\s*write",
                          "update.yml needs actions:write for `gh workflow run`")
     def test_probe_notes_a_stale_pool_but_keeps_probing(self):
-        """A stale pool is a *note*, not a kill (2026-10-01 incident).
-
-        The old contract hard-refused to probe when the pool was >120 min old
-        (MAX_POOL_AGE_MINUTES + sys.exit). That guard is what killed the run in
-        the incident (age=337 min -> probe aborted -> health index frozen for
-        hours -> the worker's join dropped configs and the subscription shrank).
-
-        Refusing was wrong once two things landed:
-          1. the probe does a rolling union (PREVIOUS_HEALTH) - the pool fetched
-             from gh-pages IS the last-published, still-served feed, so probing
-             it is the correct action even when updates were skipped;
-          2. the 30-min Cloudflare beat re-collects a frozen pool on its own,
-             so a genuinely stuck pipeline is recovered by the next beat, not by
-             this guard tripping.
-
-        So the probe must still *report* pool age (an unparseable pool is fatal
-        - the heredoc crashes on it regardless), but it must no longer sys.exit
-        on age. Refusing a stale pool is now a regression.
-        """
         text = self.CONSUMER.read_text(encoding="utf-8")
-        # Age is still computed and reported...
         self.assertIn("age=", text, "the pool-age note was removed; keep it")
         self.assertIn("enriched-configs.json", text)
-        # ...but it no longer aborts the run.
         self.assertNotIn(
             "REFUSING TO PROBE", text,
             "probe-egress.yml must not hard-refuse a stale pool; the rolling "
@@ -396,13 +272,6 @@ class ScheduleOrderingTests(unittest.TestCase):
         )
 
     def test_probe_carry_over_is_wired(self):
-        """The rolling union needs its input: the previously-published index.
-
-        Without PREVIOUS_HEALTH the probe would still rewrite the index from
-        this run's pool alone and the incident (index freezing on churn) would
-        repeat. The Fetch step must download egress-health.json and the probe
-        step must point PREVIOUS_HEALTH at it.
-        """
         text = self.CONSUMER.read_text(encoding="utf-8")
         self.assertIn(
             "egress-health.json", text,
@@ -414,7 +283,6 @@ class ScheduleOrderingTests(unittest.TestCase):
         )
 
     def test_probe_publishes_enriched_reachability_signals(self):
-        """YT Music summaries attached by the probe must reach the public feed."""
         text = self.CONSUMER.read_text(encoding="utf-8")
         self.assertIn("path: 'enriched-configs.json'", text)
         self.assertIn(

@@ -1,25 +1,10 @@
-"""Regression tests for IP classification.
-
-The collector silently classified every entry as UNKNOWN because the batch
-request asked ip-api for Pro-only fields ("hosting", "proxy"). ip-api answers a
-batch containing those fields with status=fail for every IP, so classify() hit
-its first branch and returned UNKNOWN 978 times out of 978.
-"""
-
 import importlib.util
 import sys
 import types
 import unittest
 from pathlib import Path
 
-# main.py imports geoip2 at module scope, so the suite cannot even load
-# without it. classify() under test never touches the geoip2 database, and CI
-# has the real package installed, so stubbing it here is what lets a local run
-# exercise the other 140 tests instead of dying at import with a single
-# collection error that hides the real result.
 if "geoip2" not in sys.modules:
-    # find_spec returns None for a missing top-level module; it does not raise.
-    # Testing the return value (not catching) is what actually catches the case.
     spec_found = None
     try:
         spec_found = importlib.util.find_spec("geoip2")
@@ -69,7 +54,6 @@ class TestClassify(unittest.TestCase):
         self.assertEqual(main.classify({"status": "success"}), "UNKNOWN")
 
     def test_requested_fields_are_free_tier_only(self):
-        """Pro-only fields in the batch request are what broke classification."""
         for pro_only in ("hosting", "proxy"):
             self.assertNotIn(
                 pro_only,
@@ -78,11 +62,6 @@ class TestClassify(unittest.TestCase):
             )
 
     def test_batch_request_echoes_the_query_field(self):
-        """Without "query" the response cannot be matched back to the IP.
-
-        ip-api omits "query" unless it is listed in fields, so every entry came
-        back unmatchable and the whole corpus counted as failed.
-        """
         self.assertIn(
             "query",
             main.default_ip_api_fields().split(","),
