@@ -15,7 +15,6 @@ Phase 2 Probe: egress-IP stability verification
 from __future__ import annotations
 
 import asyncio
-import base64
 import hashlib
 import json
 import os
@@ -33,16 +32,13 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.endpoint_safety import prewarm_public_endpoints, resolve_public_endpoint
+from tools.proxy_uri import UnsupportedConfig, parse_proxy_uri
 
 ENRICHED_PATH = Path(os.getenv("ENRICHED_PATH", "verify-output/enriched-configs.json"))
 OUTPUT = Path(os.getenv("PROBE_OUTPUT", "probe-output"))
 SING_BOX = os.getenv("SING_BOX", "sing-box")
 PORT_BASE = 30000
 MIN_DOWNLOAD_MB_S = 0.0005
-UTLS_FINGERPRINTS = {
-    "chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android",
-    "random", "randomized",
-}
 # Stability check config
 # 20 IP requests in ~114 s (initial round + 19 re-checks at 6 s intervals),
 # down from 11 requests in 300 s: the probe now runs off a 5-min heartbeat,
@@ -57,245 +53,6 @@ CLOUDFLARE_TRACE_URL = "https://cloudflare.com/cdn-cgi/trace"
 DYNAMIC_MIN_SPEED_MB_S = 1.0      # 1 MB/s for dynamic to be "elite"
 DYNAMIC_MAX_PING_MS = 100         # Max ping for dynamic elite
 DYNAMIC_MAX_FRAUD_SCORE = 30      # Max fraud score for dynamic elite
-
-
-class UnsupportedConfig(ValueError):
-    pass
-
-
-def _first(params: dict[str, list[str]], *keys: str, default: str = "") -> str:
-    for key in keys:
-        values = params.get(key)
-        if values:
-            return values[0]
-    return default
-
-
-def _decode_base64(value: str) -> bytes:
-    value = value.strip().replace("-", "+").replace("_", "/")
-    value += "=" * ((4 - len(value) % 4) % 4)
-    return base64.b64decode(value)
-
-
-def _host_port(parsed: urllib.parse.SplitResult) -> tuple[str, int]:
-    host = parsed.hostname
-    try:
-        port = parsed.port
-    except ValueError as exc:
-        raise UnsupportedConfig("invalid_port") from exc
-    if not host or not port:
-        raise UnsupportedConfig("missing_host_or_port")
-    return host, port
-
-
-def parse_proxy_uri(uri: str) -> dict[str, Any]:
-    clean = uri.strip()
-    if not clean:
-        raise UnsupportedConfig("empty")
-    scheme = clean.split(":", 1)[0].lower()
-
-    if scheme == "vmess":
-        payload = clean[len("vmess://"):].split("#", 1)[0]
-        try:
-            vmess = json.loads(_decode_base64(payload))
-        except Exception as exc:
-            raise UnsupportedConfig("invalid_vmess_payload") from exc
-        host = str(vmess.get("add") or vmess.get("server") or "")
-        try:
-            port = int(vmess.get("port"))
-        except (TypeError, ValueError) as exc:
-            raise UnsupportedConfig("missing_host_or_port") from exc
-        if not host:
-            raise UnsupportedConfig("missing_host_or_port")
-        outbound = {
-            "type": "vmess",
-            "server": host,
-            "server_port": port,
-            "uuid": str(vmess.get("id") or vmess.get("uuid") or ""),
-            "alter_id": int(vmess.get("aid") or vmess.get("alterId") or 0),
-            "security": str(vmess.get("scy") or vmess.get("security") or "auto"),
-        }
-        if vmess.get("net"):
-            outbound["transport"] = _vmess_transport(vmess)
-        # A TLS *object*, not a boolean and not absent: sing-box rejects
-        # "tls": true outright, and a vmess link that carries tls=tls but
-        # no tls block connects in the clear.
-        if str(vmess.get("tls") or "").lower() in ("tls", "reality"):
-            # enabled=True: same nil-tls-client segfault as the trojan block.
-            tls: dict[str, Any] = {
-                "enabled": True,
-                "server_name": str(vmess.get("sni") or vmess.get("host") or host),
-            }
-            if str(vmess.get("fp") or "").lower() == "chrome":
-                tls["utls"] = {"enabled": True, "fingerprint": "chrome"}
-            outbound["tls"] = tls
-        return outbound
-
-    parsed = urllib.parse.urlsplit(clean)
-    if parsed.scheme not in ("vless", "trojan", "ss", "socks", "socks5", "http", "https"):
-        raise UnsupportedConfig(f"unsupported_scheme_{parsed.scheme}")
-
-    host, port = _host_port(parsed)
-    params = urllib.parse.parse_qs(parsed.query)
-
-    if parsed.scheme in ("vless", "trojan"):
-        uuid = parsed.username or _first(params, "uuid", "id")
-        if not uuid:
-            raise UnsupportedConfig("missing_uuid")
-        outbound = {
-            "type": parsed.scheme,
-            "server": host,
-            "server_port": port,
-            "uuid": uuid,
-        }
-        # Emit only the credential field this scheme actually has. sing-box
-        # rejects unknown keys outright, even when they are null:
-        #   outbounds[16].password: json: unknown field "password"
-        # so a VLESS outbound carrying "password": null aborts the whole
-        # sing-box process and every config in the file is lost. Trojan uses
-        # the same UUID as its password and takes no uuid field.
-        if parsed.scheme == "trojan":
-            del outbound["uuid"]
-            outbound["password"] = uuid
-        # sing-box 1.14.0 wants a TLS *object*, not a boolean. A bare
-        # "tls": true is rejected outright when it decodes the config:
-        #   outbounds[0].tls: json: cannot unmarshal bool into Go struct
-        # field TrojanOutboundOptions.OutboundTLSOptions
-        # so every trojan, vless and vmess probe config was being refused
-        # before a single packet moved. The tests already expected the
-        # object form; they were not in the CI test list, so nothing had
-        # noticed the disagreement.
-        server_name = _first(params, "sni", "host") or host
-        if parsed.scheme == "vless":
-            outbound["flow"] = _first(params, "flow") or ""
-            security = _first(params, "security", "tls")
-            if security in ("tls", "reality"):
-                tls_options: dict[str, Any] = {"enabled": True, "server_name": server_name}
-                # REALITY is not TLS with a flag on. It needs its own block
-                # carrying the server's public key, or the handshake never
-                # authenticates and the probe reports a dead proxy.
-                if security == "reality":
-                    reality: dict[str, Any] = {
-                        "enabled": True,
-                        "public_key": _first(params, "pbk", "public-key") or "",
-                    }
-                    short_id = _first(params, "sid", "short-id")
-                    if short_id:
-                        reality["short_id"] = short_id
-                    tls_options["reality"] = reality
-                # uTLS is what makes the handshake look like a browser.
-                # A missing or unsupported fingerprint falls back to
-                # chrome, because omitting utls entirely or sending a value
-                # sing-box rejects both fail the handshake outright.
-                fingerprint = (_first(params, "fp") or "").lower()
-                if fingerprint not in UTLS_FINGERPRINTS:
-                    fingerprint = "chrome"
-                tls_options["utls"] = {"enabled": True, "fingerprint": fingerprint}
-                outbound["tls"] = tls_options
-        elif parsed.scheme == "trojan" and _first(params, "security", "tls") != "none":
-            # Trojan is TLS by definition - the protocol runs inside TLS
-            # and a trojan:// link carries no security= parameter saying
-            # so. Treating a missing parameter as "no TLS" built a
-            # plaintext outbound for every trojan link that only set sni,
-            # which is how a bare trojan:// proxy never got probed at all.
-            # An explicit security=none is the only way to ask for that.
-            # enabled must be True: sing-box 1.14 returns a NIL tls client
-            # for a block without it (NewClientWithOptions:
-            # "if !options.Options.Enabled { return nil, nil }"), and the
-            # first handshake then segfaults the whole process, taking all
-            # 352 local listeners down with it (curl exit 7 across the run).
-            outbound["tls"] = {"enabled": True, "server_name": server_name}
-        transport = _common_transport(params)
-        if transport:
-            outbound["transport"] = transport
-        return outbound
-
-    if parsed.scheme == "ss":
-        auth = parsed.username
-        if not auth:
-            raise UnsupportedConfig("missing_ss_auth")
-        try:
-            method, password = _decode_base64(auth).decode().split(":", 1)
-        except Exception as exc:
-            raise UnsupportedConfig("invalid_ss_auth") from exc
-        outbound = {
-            "type": "shadowsocks",
-            "server": host,
-            "server_port": port,
-            "method": method,
-            "password": password,
-        }
-        transport = _common_transport(params)
-        if transport:
-            outbound["transport"] = transport
-        return outbound
-
-    if parsed.scheme in ("socks", "socks5"):
-        user = urllib.parse.unquote(parsed.username or "")
-        pwd = urllib.parse.unquote(parsed.password or "")
-        outbound = {"type": "socks", "server": host, "server_port": port, "version": "5"}
-        if user:
-            outbound["username"] = user
-            outbound["password"] = pwd
-        return outbound
-
-    if parsed.scheme in ("http", "https"):
-        user = urllib.parse.unquote(parsed.username or "")
-        pwd = urllib.parse.unquote(parsed.password or "")
-        outbound = {"type": "http", "server": host, "server_port": port}
-        if user:
-            outbound["username"] = user
-            outbound["password"] = pwd
-        # An object, never a boolean - sing-box refuses "tls": true.
-        if parsed.scheme == "https":
-            outbound["tls"] = {"server_name": host, "enabled": True}
-        return outbound
-
-    raise UnsupportedConfig(f"unsupported_scheme_{parsed.scheme}")
-
-
-def _vmess_transport(vmess: dict) -> dict[str, Any] | None:
-    net = str(vmess.get("net") or "").lower()
-    if net == "tcp":
-        header_type = str(vmess.get("type") or "none")
-        if header_type == "http":
-            return {"type": "http", "host": [vmess.get("host", "")]}
-        return None
-    if net in ("ws", "websocket"):
-        path = vmess.get("path", "/")
-        host = vmess.get("host", "")
-        transport = {"type": "ws", "path": path}
-        if host:
-            transport["headers"] = {"Host": host}
-        return transport
-    if net == "grpc":
-        service = vmess.get("serviceName", "")
-        transport = {"type": "grpc"}
-        if service:
-            transport["service_name"] = service
-        return transport
-    return None
-
-
-def _common_transport(params: dict[str, list[str]]) -> dict[str, Any] | None:
-    net = _first(params, "type", "network", "net")
-    if not net:
-        return None
-    if net == "ws":
-        path = _first(params, "path") or "/"
-        host = _first(params, "host")
-        transport = {"type": "ws", "path": path}
-        if host:
-            transport["headers"] = {"Host": str(host)}
-        return transport
-    if net == "grpc":
-        service = _first(params, "serviceName", "service_name")
-        transport = {"type": "grpc"}
-        if service:
-            transport["service_name"] = service
-        return transport
-    return None
-
 
 
 def _tag(uri: str) -> str:
@@ -516,6 +273,13 @@ def build_sing_box_config(uris: list[str]) -> tuple[dict[str, Any], list[dict[st
         except UnsupportedConfig as exc:
             stats["unsupported"] += 1
             reasons[str(exc)] = reasons.get(str(exc), 0) + 1
+            continue
+        except Exception as exc:
+            # A single malformed URI must never abort the run, mirroring
+            # verify.build_sing_box_config: count it and move on.
+            stats["unsupported"] += 1
+            key = f"unparseable:{type(exc).__name__}"
+            reasons[key] = reasons.get(key, 0) + 1
             continue
         prepared.append((uri, outbound))
 

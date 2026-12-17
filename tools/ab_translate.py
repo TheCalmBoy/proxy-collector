@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A/B: our sing-box translation vs mihomo's own subscription parser.
 
-Arm A -- verify.py's parse_proxy_uri() -> sing-box config -> one socks inbound
+Arm A -- tools/proxy_uri.py's parse_proxy_uri() -> sing-box config -> one socks inbound
           per config.
 Arm B -- the *same raw share links* handed to mihomo as a subscription, so
           mihomo's own parser builds the proxy -> one socks listener per config,
@@ -39,11 +39,12 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.parse
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import verify  # noqa: E402  (reuse the production parser + prober)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import verify  # noqa: E402  (reuse the production prober)
+from tools.proxy_uri import uri_query_params, uri_scheme  # noqa: E402
 
 RAD_URL = os.getenv(
     "AB_FEED_URL",
@@ -85,14 +86,14 @@ def _base(uri: str) -> str:
 
 
 def _params(uri: str) -> dict[str, str]:
-    return {k.lower(): v for k, v in urllib.parse.parse_qsl(urllib.parse.urlsplit(uri).query)}
+    return uri_query_params(uri)
 
 
 def _is_suspect(uri: str) -> bool:
     """The class we measured dying 7x more often than plain ss: TLS/transport."""
     q = _params(uri)
     sec = (q.get("security") or "").lower()
-    if not sec and urllib.parse.urlsplit(uri).scheme in ("trojan", "hysteria2"):
+    if not sec and uri_scheme(uri) in ("trojan", "hysteria2"):
         sec = "tls"
     return sec in SUSPECT_SECURITY or (q.get("type") or "").lower() in SUSPECT_TRANSPORT
 
@@ -422,7 +423,7 @@ def main() -> int:
             "mihomo": sum(1 for u in fails if b.get(u, {}).get("ok")),
         },
         "mihomo_opens_we_cannot": [
-            {"id": verify._tag(u)[:12], "scheme": urllib.parse.urlsplit(u).scheme,
+            {"id": verify._tag(u)[:12], "scheme": uri_scheme(u),
              "params": sorted(_params(u)), "ours": a.get(u), "mihomo": b.get(u)}
             for u in fails if b.get(u, {}).get("ok") and not a.get(u, {}).get("ok")
         ],
