@@ -119,6 +119,19 @@ URL; the default is `https://muse.ai/`. Blocked exits are excluded from
 the automatic `Best` group, accessible exits are preferred there, and
 unknown exits fill it only when no accessible candidate exists.
 
+Ranking reads typical rounds, not best ones. The probe publishes
+`median_fraud_score` and `median_speed_mb_s` beside the legacy minimum and
+maximum, plus `latency_ms_median`, `latency_ms_p95`, and `jitter_ms`
+(p95 minus median) from the rounds that measured latency; the subscription
+Worker's speed index likewise carries the median of duplicate endpoint
+rows. The quality score combines capped Stage 3 speed, a residential
+bonus, median fraud, a log-scale latency term (50 ms scores highest,
+1000 ms is neutral, missing latency is exactly neutral so old health rows
+are neither rewarded nor punished), and stability penalties for dynamic
+exits, multi-country rotation, and an egress IP that changed since the
+previous probe. A rotating exit also earns its dynamic subgroup on its
+median speed and fraud, so one lucky round cannot promote it.
+
 Health rows carried from an earlier probe remain available for manual selection
 for at most 24 hours. They are labeled `Stale health` and are excluded from the
 automatic `Best` group; health documents older than 48 hours are ignored.

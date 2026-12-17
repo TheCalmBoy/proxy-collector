@@ -123,8 +123,28 @@ function withUriName(uri, name) {
   const base = uri.split("#", 1)[0];
   return `${base}#${encodeURIComponent(name)}`;
 }
+function medianOf(values) {
+  if (!values.length)
+    return null;
+  const ordered = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(ordered.length / 2);
+  return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
+}
+function fraudScoreOf(classification) {
+  // Median first: the minimum is a best-case reading one lucky round can
+  // manufacture. Old health rows carry only the minimum, and a row with
+  // neither reads as neutral rather than clean.
+  for (const value of [classification?.median_fraud_score, classification?.min_fraud_score]) {
+    if (value === null || value === void 0)
+      continue;
+    const fraud = Number(value);
+    if (Number.isFinite(fraud))
+      return fraud;
+  }
+  return null;
+}
 function buildSpeedIndex(enrichedDocument) {
-  const out = {};
+  const samples = {};
   const rows = Array.isArray(enrichedDocument?.configs) ? enrichedDocument.configs : [];
   for (const row of rows) {
     const speed = Number(row?.stages?.download?.speed_mb_s);
@@ -133,10 +153,14 @@ function buildSpeedIndex(enrichedDocument) {
     const key = endpointKeyOf(row?.server, row?.server_port);
     if (!key)
       continue;
-    const prior = out[key];
-    if (prior === void 0 || speed > prior)
-      out[key] = speed;
+    // Duplicate endpoint rows are repeated measurements of one exit, so
+    // the index carries their median. The maximum this replaces let a
+    // single fast outlier label and rank the exit.
+    (samples[key] ||= []).push(speed);
   }
+  const out = {};
+  for (const [key, values] of Object.entries(samples))
+    out[key] = medianOf(values);
   return out;
 }
 function fnv1a(str) {
@@ -167,8 +191,8 @@ function friendlyExitName(country, index, proxy, healthById, entrypointNumber = 
     const classification = health.classification && typeof health.classification === "object" ? health.classification : health;
     const riskRaw = health.risk ?? classification.risk;
     const riskValue = typeof riskRaw === "string" ? riskRaw.toLowerCase().trim() : "";
-    const fraud = Number(classification.min_fraud_score);
-    const riskFromScore = Number.isFinite(fraud) ? fraud < 20 ? "low" : fraud < 50 ? "medium" : fraud < 80 ? "high" : "critical" : "";
+    const fraud = fraudScoreOf(classification);
+    const riskFromScore = fraud !== null ? fraud < 20 ? "low" : fraud < 50 ? "medium" : fraud < 80 ? "high" : "critical" : "";
     const risk = { low: "Low", medium: "Med", high: "High", critical: "Crit" }[riskValue || riskFromScore] || "Unrated";
     const muse = health.muse && typeof health.muse === "object" ? health.muse : null;
     const museTag = muse?.status === "accessible" ? "Muse ✓" : muse?.status === "blocked" ? "Muse ✗" : "";
@@ -998,18 +1022,49 @@ function xrayOutbound(proxy, tag, dialerProxy) {
   return outbound;
 }
 var GOOD_ENOUGH_MB_S = 50;
+function latencyPartOf(classification) {
+  // Log scale between 50 ms (+0.5) and 1000 ms (0), floored at -0.5 for
+  // very slow exits: the difference between 50 and 150 ms is felt, the
+  // difference between 2000 and 2100 is not. Missing latency (old health
+  // rows, unmeasured rounds) is exactly neutral at 0, the midpoint of
+  // the range, so an unmeasured exit is neither rewarded nor punished.
+  const raw = classification?.latency_ms_median;
+  if (raw === null || raw === void 0)
+    return 0;
+  const latency = Number(raw);
+  if (!Number.isFinite(latency) || latency <= 0)
+    return 0;
+  const scaled = (3 - Math.log10(Math.max(latency, 1))) / (3 - Math.log10(50));
+  return 0.5 * Math.max(-1, Math.min(1, scaled));
+}
+function stabilityPenaltyOf(health) {
+  // A rotating exit is worth less than a stable one at the same speed:
+  // sessions break, country-targeted content flips, and service-access
+  // verdicts measured on one IP may not describe the next. Penalties
+  // stack because each is a separate failure mode.
+  const classification = health?.classification || {};
+  let penalty = 0;
+  if (String(classification.type || "").startsWith("dynamic") || String(classification.subgroup || "").startsWith("dynamic"))
+    penalty += 0.3;
+  if (String(classification.same_country) === "false")
+    penalty += 0.3;
+  if (health?.ip_changed === true || classification.ip_changed === true)
+    penalty += 0.2;
+  return penalty;
+}
 function qualityScore(health, stage3Speed = null) {
   if (!health || health.stale === true)
     return -1;
   const speed = Number(stage3Speed);
   if (!Number.isFinite(speed) || speed < 0.01)
     return -1;
-  const fraud = Number(health.classification?.min_fraud_score);
-  const risk = Number.isFinite(fraud) ? fraud : 50;
+  const fraud = fraudScoreOf(health.classification);
+  const risk = fraud !== null ? fraud : 50;
   const type = String(health?.classification?.connection_type ?? health?.connection_type ?? "").toLowerCase();
   const speedPart = Math.min(1, speed / GOOD_ENOUGH_MB_S);
   const residential = /resi/.test(type) ? 0.4 : 0;
-  return 1.5 * speedPart + residential - 1 * (risk / 100);
+  return 1.5 * speedPart + residential - 1 * (risk / 100)
+    + latencyPartOf(health.classification) - stabilityPenaltyOf(health);
 }
 function rankScore(health, stage3Speed = null) {
   return qualityScore(health, stage3Speed);

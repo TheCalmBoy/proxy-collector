@@ -1217,7 +1217,36 @@ def _attach_probe_signals(
         )
 
 
-def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], fraud_scores: list[int | None], countries: list[str | None], hosting_history: list[bool | None] | None = None) -> dict[str, Any]:
+def _median(values: list[float]) -> float | None:
+    """Median of a non-empty sample list, or None when there are no samples.
+
+    Even counts average the two middle values, the standard definition, so
+    a two-sample history reports the midpoint rather than either extreme.
+    """
+    if not values:
+        return None
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2
+
+
+def _percentile(values: list[float], fraction: float) -> float | None:
+    """Nearest-rank percentile: the smallest sample at or above the rank.
+
+    Nearest-rank keeps the result an actually observed sample, which is
+    what a p95 latency should be; interpolating between two samples would
+    publish a latency no round ever measured.
+    """
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = max(1, -(-int(fraction * 100) * len(ordered) // 100))
+    return ordered[min(rank, len(ordered)) - 1]
+
+
+def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], fraud_scores: list[int | None], countries: list[str | None], hosting_history: list[bool | None] | None = None, latency_history: list[float | None] | None = None) -> dict[str, Any]:
     """Classify dynamic config based on IP history and quality metrics"""
     unique_ips = list(dict.fromkeys(ip_history))  # preserve order
     unique_countries = list(dict.fromkeys([c for c in countries if c]))
@@ -1226,12 +1255,34 @@ def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], 
     same_country = len(unique_countries) == 1 and unique_countries[0] is not None
     country = unique_countries[0] if same_country else None
 
-    # Quality metrics
+    # Quality metrics. Medians are the published ranking inputs: the
+    # minimum fraud score and maximum speed are best-case readings that a
+    # single lucky round can manufacture, so they stay in the document
+    # only for compatibility and human inspection.
     valid_speeds = [s for s in speed_history if s is not None]
     avg_speed = sum(valid_speeds) / len(valid_speeds) if valid_speeds else 0
     max_speed = max(valid_speeds) if valid_speeds else 0
+    median_speed = _median(valid_speeds)
     valid_fraud = [f for f in fraud_scores if f is not None]
     min_fraud = min(valid_fraud) if valid_fraud else 100
+    median_fraud = _median(valid_fraud)
+    # Latency samples come only from rounds that actually measured one
+    # (the initial and final Worker /ip rounds). Stability trace rounds
+    # carry no latency, and reusing the last value there -- as speed and
+    # fraud do -- would fabricate samples and flatten the jitter.
+    valid_latencies = [
+        value for value in (latency_history or [])
+        if isinstance(value, (int, float)) and value > 0
+    ]
+    latency_median = _median(valid_latencies)
+    latency_p95 = _percentile(valid_latencies, 0.95)
+    # Jitter is p95 minus median: how much worse the bad rounds feel than
+    # the typical round, in the same units a user experiences.
+    jitter = (
+        latency_p95 - latency_median
+        if latency_p95 is not None and latency_median is not None
+        else None
+    )
 
     # Residential-vs-datacenter, from the per-check "hosting" flag. The worker
     # already collects it (see _build_result) but it was never written into the
@@ -1250,17 +1301,27 @@ def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], 
         "same_country": same_country,
         "avg_speed_mb_s": round(avg_speed, 3),
         "max_speed_mb_s": round(max_speed, 3),
+        "median_speed_mb_s": round(median_speed, 3) if median_speed is not None else 0,
         "min_fraud_score": min_fraud,
+        "median_fraud_score": median_fraud,
+        "latency_ms_median": round(latency_median, 1) if latency_median is not None else None,
+        "latency_ms_p95": round(latency_p95, 1) if latency_p95 is not None else None,
+        "jitter_ms": round(jitter, 1) if jitter is not None else None,
+        "latency_samples": len(valid_latencies),
         "connection_type": connection_type,
     }
 
-    # Decision logic
+    # Decision logic. A rotating exit earns its subgroup on its median
+    # round, not its best one: one clean fraud reading among dirty ones
+    # does not make the exit clean.
+    gate_speed = median_speed if median_speed is not None else 0
+    gate_fraud = median_fraud if median_fraud is not None else min_fraud
     if len(unique_ips) == 1:
         classification["type"] = "stable"
         classification["subgroup"] = "stable"
     elif same_country:
         # Dynamic but same country - check if quality is good enough for country subgroup
-        if avg_speed >= DYNAMIC_MIN_SPEED_MB_S and min_fraud <= DYNAMIC_MAX_FRAUD_SCORE:
+        if gate_speed >= DYNAMIC_MIN_SPEED_MB_S and gate_fraud <= DYNAMIC_MAX_FRAUD_SCORE:
             classification["type"] = "dynamic-country"
             classification["subgroup"] = f"dynamic-country-{country}"
         else:
@@ -1268,7 +1329,7 @@ def _classify_dynamic(ip_history: list[str], speed_history: list[float | None], 
             classification["subgroup"] = "rejected"
     else:
         # Multiple countries - only keep if elite
-        if avg_speed >= DYNAMIC_MIN_SPEED_MB_S and min_fraud <= DYNAMIC_MAX_FRAUD_SCORE:
+        if gate_speed >= DYNAMIC_MIN_SPEED_MB_S and gate_fraud <= DYNAMIC_MAX_FRAUD_SCORE:
             classification["type"] = "dynamic-elite"
             classification["subgroup"] = "dynamic-elite"
         else:
@@ -1600,6 +1661,7 @@ async def main() -> int:
         fraud_history = {r["id"]: [] for r in records}
         country_history = {r["id"]: [] for r in records}
         hosting_history = {r["id"]: [] for r in records}
+        latency_history = {r["id"]: [] for r in records}
         # Retain the Muse answer in the same aggregation shape as the other
         # observations. Current runs probe each config at most once.
         muse_history = {r["id"]: [] for r in records}
@@ -1615,6 +1677,7 @@ async def main() -> int:
                 fraud_history[rid].append(r.get("fraud_score"))
                 country_history[rid].append(r.get("country"))
                 hosting_history[rid].append(r.get("hosting"))
+                latency_history[rid].append(r.get("latency_ms"))
                 muse_history[rid].append(r.get("muse"))
                 ytmusic_history[rid].append(r.get("ytmusic"))
 
@@ -1695,6 +1758,7 @@ async def main() -> int:
                 fraud_history[rid].append(r.get("fraud_score"))
                 country_history[rid].append(r.get("country"))
                 hosting_history[rid].append(r.get("hosting"))
+                latency_history[rid].append(r.get("latency_ms"))
                 muse_history[rid].append(r.get("muse"))
                 ytmusic_history[rid].append(r.get("ytmusic"))
 
@@ -1726,6 +1790,7 @@ async def main() -> int:
             fraud_history[rid],
             country_history[rid],
             hosting_history[rid],
+            latency_history[rid],
         )
 
         # Only include non-rejected configs. A reject here is a confirmed
