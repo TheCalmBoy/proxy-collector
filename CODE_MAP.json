@@ -140,7 +140,7 @@
     "run_tests.py": "Runs the test suite without a container or package install; `python3 run_tests.py [name-fragment]`",
     "tools/": {
       "verify.py": "43515 bytes, 1181 lines - TCP/HTTP/Speed gates and proxy scoring",
-      "probe_egress.py": "92810 bytes, 2519 lines - Egress IP probing",
+      "probe_egress.py": "93468 bytes, 2542 lines - Egress IP probing",
       "country_consistency.py": "4950 bytes, 127 lines - Country verification",
       "ipapi_proxy_pool.py": "2994 bytes, 108 lines - ip-api egress proxy pool sidecar",
       "s3diag.py": "7071 bytes, 177 lines - Stage 3 failure classification",

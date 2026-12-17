@@ -23,6 +23,7 @@ from probe_egress import (  # noqa: E402
     _muse_classify,
     _muse_confidence,
     _muse_summary,
+    _muse_verdict,
     _page_meta,
 )
 
@@ -215,16 +216,55 @@ class AuthAndPageMetaTests(unittest.TestCase):
         args = {
             "returncode": 0,
             "http_status": 200,
-            "final_host": "auth.meta.com",
+            "final_host": "auth.muse.ai",
             "final_path": "/",
-            "body": "<html>sign in</html>",
+            "body": "<html>Log in with your Meta account</html>",
             "body_limit_reached": False,
         }
         args.update(overrides)
         return _auth_classify(**args)
 
     def test_auth_reachable_challenged_blocked_unknown(self):
-        self.assertEqual(self.classify_auth()["status"], "reachable")
+        reachable = self.classify_auth()
+        self.assertEqual(reachable["status"], "reachable")
+        self.assertEqual(reachable["reason"], "sign_in_page")
+        for host in ("muse.ai", "auth.meta.com"):
+            self.assertEqual(
+                self.classify_auth(
+                    final_host=host, body="Mobile number or email address"
+                )["status"],
+                "reachable",
+            )
+        self.assertEqual(
+            self.classify_auth(body="<html>welcome</html>")["status"],
+            "unknown",
+        )
+        edge = self.classify_auth(
+            final_host="auth.meta.com",
+            http_status=400,
+            body=(
+                "<html><title>Error</title>"
+                "<a href='https://www.facebook.com/'>Facebook</a></html>"
+            ),
+        )
+        self.assertEqual(edge["status"], "reachable")
+        self.assertEqual(edge["reason"], "auth_edge_error_page")
+        self.assertEqual(
+            self.classify_auth(
+                final_host="auth.meta.com", http_status=400,
+                body="<html><title>Error</title></html>",
+            )["status"],
+            "unknown",
+        )
+        self.assertEqual(
+            self.classify_auth(
+                body="Join the waitlist for Muse"
+            )["status"],
+            "blocked",
+        )
+        self.assertEqual(
+            self.classify_auth(http_status=429)["status"], "unknown"
+        )
         self.assertEqual(
             self.classify_auth(body="Please complete the captcha")["status"],
             "challenged",
@@ -431,13 +471,58 @@ class ConfidenceTests(unittest.TestCase):
         muse = scored(row)
         self.assertLess(muse["confidence"], 80)
 
-    def test_embedded_unsupported_country_caps(self):
+    def test_embedded_country_default_never_caps(self):
         row = perfect_row()
+        row["primary_country"] = "DE"
+        row["classification"]["country"] = "DE"
+        row["classification"]["countries"] = ["DE"]
+        row["classification"]["ffraud_countries"] = ["DE"]
+        row["muse"]["signals"] = {"geo": _geo_consensus(["DE"], ["DE"], ["DE"])}
+        row["muse"]["embedded_country"] = "US"
+        row["muse"]["embedded_locale"] = "en-US"
+        muse = scored(row)
+        self.assertGreaterEqual(muse["confidence"], 90)
+        self.assertNotIn(
+            "embedded_country_disagree", muse["signals"]["caps"]
+        )
+        self.assertEqual(
+            muse["signals"]["reachability"]["embedded_country"], "US"
+        )
         row["muse"]["embedded_country"] = "MY"
         muse = scored(row)
-        self.assertLessEqual(muse["confidence"], 45)
-        self.assertIn(
+        self.assertGreaterEqual(muse["confidence"], 90)
+        self.assertNotIn(
             "embedded_country_unsupported", muse["signals"]["caps"]
+        )
+
+    def test_zero_timing_samples_are_missing_not_instant(self):
+        meta = _page_meta(b"<title>Muse</title>", {
+            "ttfb_ms": 0.0, "total_ms": -5.0, "connect_ms": 0,
+        })
+        self.assertIsNone(meta["ttfb_ms"])
+        self.assertIsNone(meta["total_ms"])
+        self.assertIsNone(meta["timing_ms"]["connect_ms"])
+        verdict = _muse_verdict([
+            {"status": "accessible", "reason": "reachable",
+             "ttfb_ms": 0.0, "total_ms": 0.0},
+            {"status": "accessible", "reason": "reachable",
+             "ttfb_ms": 200.0, "total_ms": 300.0},
+        ], ["US"])
+        self.assertEqual(verdict["ttfb_ms_median"], 200.0)
+        self.assertEqual(verdict["total_ms_median"], 300.0)
+        zero_only = _muse_verdict([
+            {"status": "accessible", "reason": "reachable",
+             "ttfb_ms": 0.0, "total_ms": -1.0},
+        ], ["US"])
+        self.assertIsNone(zero_only["ttfb_ms_median"])
+        self.assertIsNone(zero_only["total_ms_median"])
+        row = perfect_row()
+        row["muse"]["ttfb_ms_median"] = 0.0
+        zero_score = scored(row)
+        row["muse"]["ttfb_ms_median"] = None
+        self.assertEqual(
+            zero_score["signals"]["components"]["performance_stability"],
+            scored(row)["signals"]["components"]["performance_stability"],
         )
 
     def test_old_row_confidence_is_null(self):

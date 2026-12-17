@@ -290,7 +290,7 @@ async def _cloudflare_trace(proxy_port: int) -> dict[str, Any]:
 
 
 MUSE_PROBE_URL = os.getenv("MUSE_PROBE_URL", "https://muse.ai/")
-MUSE_AUTH_PROBE_URL = os.getenv("MUSE_AUTH_PROBE_URL", "https://auth.meta.com/")
+MUSE_AUTH_PROBE_URL = os.getenv("MUSE_AUTH_PROBE_URL", "https://auth.muse.ai/")
 MUSE_MAX_BODY_BYTES = 64 * 1024
 PAGE_PROBE_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -488,15 +488,26 @@ def _embedded_locale_tokens(body: str) -> dict[str, Any]:
     return {"embedded_country": country, "embedded_locale": locale}
 
 
+def _positive_timing(value: Any) -> float | None:
+    if (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+        and float(value) > 0
+    ):
+        return float(value)
+    return None
+
+
 def _page_meta(body_bytes: bytes, timing: dict[str, Any] | None) -> dict[str, Any]:
     timing = timing or {}
     return {
         "body_bytes": len(body_bytes),
         "fingerprint": hashlib.sha256(body_bytes).hexdigest()[:16],
-        "ttfb_ms": timing.get("ttfb_ms"),
-        "total_ms": timing.get("total_ms"),
+        "ttfb_ms": _positive_timing(timing.get("ttfb_ms")),
+        "total_ms": _positive_timing(timing.get("total_ms")),
         "timing_ms": {
-            key: timing.get(key)
+            key: _positive_timing(timing.get(key))
             for key in (
                 "namelookup_ms", "connect_ms", "appconnect_ms",
                 "ttfb_ms", "total_ms",
@@ -583,12 +594,14 @@ def _muse_classify(
     }
 
 
-AUTH_REACHABLE_HOST_SUFFIXES = (
-    "auth.meta.com",
-    "meta.com",
-    "facebook.com",
-    "instagram.com",
-    "accountscenter.meta.com",
+AUTH_REACHABLE_HOSTS = ("auth.muse.ai", "muse.ai", "auth.meta.com")
+AUTH_SIGN_IN_SIGNATURE = re.compile(
+    r"\b(?:log in|sign in|mobile number|email address|meta account|"
+    r"create an account)\b",
+    re.IGNORECASE,
+)
+AUTH_EDGE_ERROR_SIGNATURE = re.compile(
+    r"<title[^>]*>\s*error\s*</title>", re.IGNORECASE
 )
 
 
@@ -628,12 +641,24 @@ def _auth_classify(
     if http_status in (401, 403):
         return {**result, "status": "blocked", "reason": f"http_{http_status}"}
     host = final_host.lower()
-    reachable_host = any(
-        host == suffix or host.endswith("." + suffix)
-        for suffix in AUTH_REACHABLE_HOST_SUFFIXES
-    )
-    if reachable_host and 200 <= http_status <= 399:
-        return {**result, "status": "reachable", "reason": "reachable"}
+    reachable_host = host in AUTH_REACHABLE_HOSTS or host.endswith(".muse.ai")
+    if (
+        reachable_host
+        and 200 <= http_status <= 399
+        and AUTH_SIGN_IN_SIGNATURE.search(body)
+    ):
+        return {**result, "status": "reachable", "reason": "sign_in_page"}
+    if (
+        host == "auth.meta.com"
+        and http_status == 400
+        and AUTH_EDGE_ERROR_SIGNATURE.search(body)
+        and "facebook.com" in body.lower()
+    ):
+        return {
+            **result,
+            "status": "reachable",
+            "reason": "auth_edge_error_page",
+        }
     return {**result, "status": "unknown", "reason": "unrecognised_page"}
 
 
@@ -779,7 +804,7 @@ async def _bounded_page_probe(
             seconds = float(raw)
         except ValueError:
             continue
-        if seconds >= 0:
+        if seconds > 0:
             timing[key] = round(seconds * 1000, 1)
     if len(fields) > 7:
         try:
@@ -946,7 +971,9 @@ async def _speed_test(
     if metric:
         try:
             downloaded_size, starttransfer, total = map(float, metric.decode().strip().split())
-            latency_ms = round(starttransfer * 1000, 1)
+            latency_ms = (
+                round(starttransfer * 1000, 1) if starttransfer > 0 else None
+            )
             if total > starttransfer:
                 download_mb_s = downloaded_size / 1_000_000 / (total - starttransfer)
         except (UnicodeDecodeError, ValueError):
@@ -1483,10 +1510,6 @@ def _muse_confidence(row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     if geo.get("eligibility_conflict"):
         apply_cap("geo_eligibility_conflict", 50.0)
     embedded = _normalise_country(muse.get("embedded_country"))
-    if embedded is not None and embedded not in supported:
-        apply_cap("embedded_country_unsupported", 45.0)
-    elif embedded is not None and evidence and embedded not in evidence:
-        apply_cap("embedded_country_disagree", 70.0)
 
     signals = {
         "components": components,
@@ -1605,12 +1628,12 @@ def _muse_verdict(
     if not auth and auth_samples:
         auth = auth_samples[-1]
     ttfb_values = [
-        float(sample["ttfb_ms"]) for sample in samples
-        if isinstance(sample.get("ttfb_ms"), (int, float))
+        value for sample in samples
+        if (value := _positive_timing(sample.get("ttfb_ms"))) is not None
     ]
     total_values = [
-        float(sample["total_ms"]) for sample in samples
-        if isinstance(sample.get("total_ms"), (int, float))
+        value for sample in samples
+        if (value := _positive_timing(sample.get("total_ms"))) is not None
     ]
     ttfb_median = _median(ttfb_values)
     total_median = _median(total_values)
@@ -1656,8 +1679,8 @@ def _muse_summary(row: dict[str, Any] | None) -> dict[str, Any]:
         "final_path": muse.get("final_path"),
         "reason": muse.get("reason") or muse.get("error"),
         "auth": muse.get("auth") if isinstance(muse.get("auth"), dict) else {},
-        "ttfb_ms_median": muse.get("ttfb_ms_median"),
-        "total_ms_median": muse.get("total_ms_median"),
+        "ttfb_ms_median": _positive_timing(muse.get("ttfb_ms_median")),
+        "total_ms_median": _positive_timing(muse.get("total_ms_median")),
         "fingerprint": muse.get("fingerprint"),
         "body_bytes": muse.get("body_bytes"),
         "embedded_country": muse.get("embedded_country"),

@@ -246,6 +246,19 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   Skipped auth records reason `not_probed_muse_not_accessible`, earns
   zero reachability points, and does not enter history auth counts, so
   skipping it can never raise a non-accessible score.
+- The auth probe targets where web sign-in actually lives,
+  `auth.muse.ai`, recognised by sign-in markers on an auth host, not by
+  host alone. Production evidence 2026-12-17: the `auth.meta.com` root
+  answers unauthenticated GETs with a generic Meta 400 error page, so
+  718 of 718 accessible exits read auth unknown and every confidence
+  capped at 75; that error page is now recognised with reason
+  `auth_edge_error_page` so an override back to `auth.meta.com` still
+  discriminates a challenged exit from an answering auth edge. Embedded
+  country/locale tokens are variant-detection evidence only and never
+  cap confidence: the same cycle showed them constant `US`/`en-US` on
+  all rows, a page default that penalised every non-US exit through
+  meaningless disagreement caps. Zero or negative timing samples are
+  missing data, never 0ms, in medians and the performance component.
 - Longitudinal history is aggregates with decay, never a second health
   index. `egress-history.json` carries per-exit and per-ASN verdict and
   auth counts decayed 0.97 per 30-minute cycle, a confidence EMA fed by
