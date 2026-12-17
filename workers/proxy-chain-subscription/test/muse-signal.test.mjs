@@ -68,7 +68,13 @@ function bestFixture(specs) {
     healthById[`node${index}`] = {
       server,
       server_port: 443,
-      classification: { min_fraud_score: 10, connection_type: "residential" },
+      primary_country: spec.country ?? "US",
+      classification: {
+        min_fraud_score: 10,
+        connection_type: "residential",
+        country: spec.country ?? "US",
+        ...(spec.asn === undefined ? {} : { asns: [spec.asn] }),
+      },
       ...(spec.status === undefined
         ? {}
         : { muse: { status: spec.status, confidence: spec.confidence ?? null } }),
@@ -133,4 +139,54 @@ test("Best is empty only when every candidate is blocked", () => {
     { name: "blocked-b", status: "blocked", speed: 20 },
   ]);
   assert.deepEqual(topQualityVariants(countries, healthById, speedByEndpoint), []);
+});
+
+test("Best caps one ASN at three exits when alternatives exist", () => {
+  const specs = [];
+  for (let i = 0; i < 6; i += 1)
+    specs.push({ name: `same-asn-${i}`, status: "accessible", speed: 50 - i, asn: 64500, country: ["US", "DE", "FR", "NL", "GB", "CA"][i] });
+  for (let i = 0; i < 8; i += 1)
+    specs.push({ name: `other-${i}`, status: "accessible", speed: 20 - i, asn: 64600 + i, country: ["JP", "AU", "CH", "SE", "ES", "IT", "NO", "DK"][i] });
+  const { countries, healthById, speedByEndpoint } = bestFixture(specs);
+  const names = topQualityVariants(countries, healthById, speedByEndpoint)
+    .map((item) => item.name);
+  assert.equal(names.length, 10);
+  assert.equal(names.filter((name) => name.startsWith("same-asn")).length, 3);
+  assert.ok(names.includes("other-6"));
+});
+
+test("Best caps one country at five exits when alternatives exist", () => {
+  const specs = [];
+  for (let i = 0; i < 8; i += 1)
+    specs.push({ name: `us-${i}`, status: "accessible", speed: 50 - i, asn: 64500 + i, country: "US" });
+  for (let i = 0; i < 5; i += 1)
+    specs.push({ name: `de-${i}`, status: "accessible", speed: 20 - i, asn: 64700 + i, country: "DE" });
+  const { countries, healthById, speedByEndpoint } = bestFixture(specs);
+  const names = topQualityVariants(countries, healthById, speedByEndpoint)
+    .map((item) => item.name);
+  assert.equal(names.length, 10);
+  assert.equal(names.filter((name) => name.startsWith("us-")).length, 5);
+  assert.equal(names.filter((name) => name.startsWith("de-")).length, 5);
+});
+
+test("Best fills remaining slots past the caps when candidates run out", () => {
+  const specs = [];
+  for (let i = 0; i < 12; i += 1)
+    specs.push({ name: `only-${i}`, status: "accessible", speed: 50 - i, asn: 64500, country: "US" });
+  const { countries, healthById, speedByEndpoint } = bestFixture(specs);
+  const names = topQualityVariants(countries, healthById, speedByEndpoint)
+    .map((item) => item.name);
+  assert.deepEqual(names, specs.slice(0, 10).map((spec) => spec.name));
+});
+
+test("Missing ASN is uncapped and diversity never crosses Muse tiers", () => {
+  const specs = [];
+  for (let i = 0; i < 10; i += 1)
+    specs.push({ name: `no-asn-${i}`, status: "accessible", speed: 30 - i, country: ["US", "DE", "FR", "NL", "GB", "CA", "JP", "AU", "CH", "SE"][i] });
+  specs.push({ name: "unknown-fast", status: "unknown", speed: 50, asn: 64999, country: "IT" });
+  const { countries, healthById, speedByEndpoint } = bestFixture(specs);
+  const names = topQualityVariants(countries, healthById, speedByEndpoint)
+    .map((item) => item.name);
+  assert.equal(names.length, 10);
+  assert.ok(!names.includes("unknown-fast"));
 });

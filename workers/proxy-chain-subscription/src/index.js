@@ -1042,6 +1042,54 @@ function scoreForProxy(proxy, healthById, endpointIndex, speedByEndpoint) {
 }
 var TOP_N = 10;
 var COUNTRY_CAP = 60;
+var BEST_ASN_CAP = 3;
+var BEST_COUNTRY_CAP = 5;
+var BEST_CANDIDATE_POOL = 60;
+function bestAsnBucket(health) {
+  const asns = health?.classification?.asns;
+  if (!Array.isArray(asns) || !asns.length)
+    return null;
+  const asn = Number(asns[0]);
+  return Number.isFinite(asn) && asn > 0 ? String(Math.trunc(asn)) : null;
+}
+function bestCountryBucket(health, country) {
+  const raw = health?.primary_country
+    || health?.classification?.country
+    || country?.code;
+  const code = String(raw || "").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(code) ? code : null;
+}
+function selectDiverseBest(scored) {
+  const picked = [];
+  const asnCounts = new Map();
+  const countryCounts = new Map();
+  for (const candidate of scored) {
+    if (picked.length >= TOP_N)
+      break;
+    if (candidate.asn && (asnCounts.get(candidate.asn) || 0) >= BEST_ASN_CAP)
+      continue;
+    if (candidate.countryCode
+      && (countryCounts.get(candidate.countryCode) || 0) >= BEST_COUNTRY_CAP)
+      continue;
+    picked.push(candidate);
+    if (candidate.asn)
+      asnCounts.set(candidate.asn, (asnCounts.get(candidate.asn) || 0) + 1);
+    if (candidate.countryCode)
+      countryCounts.set(
+        candidate.countryCode,
+        (countryCounts.get(candidate.countryCode) || 0) + 1,
+      );
+  }
+  if (picked.length < TOP_N) {
+    for (const candidate of scored) {
+      if (picked.length >= TOP_N)
+        break;
+      if (!picked.includes(candidate))
+        picked.push(candidate);
+    }
+  }
+  return picked;
+}
 function topQualityVariants(countries, healthById, speedByEndpoint = null, entries = []) {
   const endpointIndex = buildEndpointIndex(healthById || {});
   const tiers = { accessible: [], unknown: [] };
@@ -1049,9 +1097,9 @@ function topQualityVariants(countries, healthById, speedByEndpoint = null, entri
     const scored = tiers[tier];
     let index = 0;
     while (index < scored.length && scored[index].score >= candidate.score) index += 1;
-    if (index >= TOP_N) return;
+    if (index >= BEST_CANDIDATE_POOL) return;
     scored.splice(index, 0, candidate);
-    if (scored.length > TOP_N) scored.pop();
+    if (scored.length > BEST_CANDIDATE_POOL) scored.pop();
   };
   const museTier = (health) => {
     const status = health && typeof health.muse === "object" ? health.muse?.status : null;
@@ -1067,7 +1115,13 @@ function topQualityVariants(countries, healthById, speedByEndpoint = null, entri
         if (!tier) continue;
         const quality = qualityScore(health, measured);
         if (quality >= 0)
-          keepCandidate(tier, { country, index, score: rankScore(health, measured) });
+          keepCandidate(tier, {
+            country,
+            index,
+            score: rankScore(health, measured),
+            asn: bestAsnBucket(health),
+            countryCode: bestCountryBucket(health, country),
+          });
       }
     } else {
       for (const item of country.variants || []) {
@@ -1078,11 +1132,18 @@ function topQualityVariants(countries, healthById, speedByEndpoint = null, entri
         if (!tier) continue;
         const quality = qualityScore(health, measured);
         if (quality >= 0)
-          keepCandidate(tier, { item, score: rankScore(health, measured) });
+          keepCandidate(tier, {
+            item,
+            score: rankScore(health, measured),
+            asn: bestAsnBucket(health),
+            countryCode: bestCountryBucket(health, country),
+          });
       }
     }
   }
-  const scored = tiers.accessible.length ? tiers.accessible : tiers.unknown;
+  const scored = selectDiverseBest(
+    tiers.accessible.length ? tiers.accessible : tiers.unknown,
+  );
   const top = [];
   for (const candidate of scored) {
     if (candidate.item) {
