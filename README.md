@@ -74,6 +74,7 @@ That same variable enables the post-deploy version check.
 | `enriched-configs.json` | configs with their probe and country metadata |
 | `egress-health.json` | measured egress health per exit, refreshed by `probe-egress` |
 | `rejected-endpoints.json` | what the probes rejected, and why |
+| `egress-history.json` | decayed per-exit and per-ASN probe history across cycles |
 
 The optional `YT Music reachable` subscription label means the runner reached
 the unauthenticated `music.youtube.com` app shell through that exit. It does
@@ -167,6 +168,20 @@ ordering adds a centred confidence bonus of
 `(confidence - 50) / 100 * 0.6` to the quality score, enough to reorder
 close exits without letting confidence rescue a poor exit or promote an
 unknown or blocked exit over an accessible one.
+
+Confidence also carries a bounded longitudinal adjustment from
+`egress-history.json`, the decayed per-exit and per-ASN record the probe
+publishes each cycle and reads back on the next. Verdict and auth counts
+decay by 0.97 per 30-minute cycle, entries unseen for 30 days are pruned,
+and only aggregates are stored (the last egress IP is a sha256 prefix,
+never the address). The adjustment is clamped to -10..+5 and applied
+before the caps above, so history can never lift a blocked or unknown
+verdict past its cap: a long accessible streak with a clean auth path
+earns up to +5, a long blocked streak with challenged auth loses up to
+10, ASN history counts for less than the exit's own record, and a
+brand-new exit is exactly neutral. The summary behind the number is
+published in `muse.signals.history`. A missing or corrupt history file
+degrades to no history and never fails the probe.
 
 Ranking reads typical rounds, not best ones. The probe publishes
 `median_fraud_score` and `median_speed_mb_s` beside the legacy minimum and

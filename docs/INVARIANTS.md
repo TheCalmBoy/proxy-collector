@@ -237,6 +237,19 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   single-source geo and must never fail the probe run. Best ordering
   applies confidence only inside the existing Muse tiers, centred so
   missing confidence is neutral.
+- Longitudinal history is aggregates with decay, never a second health
+  index. `egress-history.json` carries per-exit and per-ASN verdict and
+  auth counts decayed 0.97 per 30-minute cycle, a confidence EMA fed by
+  the pre-adjustment score so history cannot reinforce itself, and
+  country/IP churn counts with the last IP stored only as a sha256
+  prefix. Entries unseen for 30 days are pruned and the document is
+  size-capped by recency. Only freshly measured rows update it; carried
+  stale rows recompute confidence from their stored history summary, so
+  re-gating stays idempotent. The adjustment is clamped to -10..+5,
+  applied before the verdict caps, and a brand-new exit is neutral even
+  on a known ASN, because absence of evidence must not read as quality.
+  A missing or corrupt history file is a no-op, like the previous health
+  index and the denylist.
 - Ranking reads typical rounds, not best ones: median fraud, median speed,
   median and p95 latency. Nearest-rank p95 keeps the value an actually
   observed sample. No samples means no claim, never a fabricated zero.

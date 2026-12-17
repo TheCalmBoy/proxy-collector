@@ -281,6 +281,20 @@ class ScheduleOrderingTests(unittest.TestCase):
             text, r"PREVIOUS_HEALTH:\s*verify-output/previous-egress-health.json",
             "the probe step must point PREVIOUS_HEALTH at the fetched index",
         )
+        self.assertIn(
+            "egress-history.json", text,
+            "the Fetch step must download the previous egress history",
+        )
+        self.assertRegex(
+            text,
+            r"PREVIOUS_HISTORY:\s*verify-output/previous-egress-history.json",
+            "the probe step must point PREVIOUS_HISTORY at the fetched history",
+        )
+        self.assertIn("path: 'egress-history.json'", text)
+        self.assertIn(
+            "readFileSync('probe-output/egress-history.json')", text,
+            "the updated egress history must be published to gh-pages",
+        )
 
     def test_probe_publishes_enriched_reachability_signals(self):
         text = self.CONSUMER.read_text(encoding="utf-8")
