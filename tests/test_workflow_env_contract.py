@@ -295,6 +295,12 @@ class ScheduleOrderingTests(unittest.TestCase):
             "readFileSync('probe-output/egress-history.json')", text,
             "the updated egress history must be published to gh-pages",
         )
+        self.assertIn(
+            "MUSE_SUPPORTED_COUNTRIES: ${{ vars.MUSE_SUPPORTED_COUNTRIES }}",
+            text,
+            "the supported-country override must come from the Actions "
+            "variable so region expansion needs no code change",
+        )
 
     def test_probe_publishes_enriched_reachability_signals(self):
         text = self.CONSUMER.read_text(encoding="utf-8")

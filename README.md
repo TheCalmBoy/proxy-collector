@@ -134,7 +134,16 @@ AU, NZ, AE, SA, QA, KW, OM, and BH. India is excluded by default because
 its launch was iPhone/WhatsApp-first and web eligibility is unconfirmed.
 Set `MUSE_SUPPORTED_COUNTRIES` to a comma-separated list of ISO country
 codes to replace the default set; an empty or invalid value falls back to
-the default. Blocked exits are excluded from the automatic `Best` group,
+the default. In production the probe workflow reads it from the
+`MUSE_SUPPORTED_COUNTRIES` GitHub Actions variable, so when Muse expands
+to new regions the list updates without a code change: set the repository
+variable (Settings → Secrets and variables → Actions → Variables) to the
+full comma-separated supported set, including the new codes, and the next
+probe cycle applies it; clearing the variable restores the built-in
+default. The built-in list was last verified against the launch list on
+2026-12-17, with India excluded until muse.ai web eligibility there is
+confirmed; adding `IN` to the variable is the switch if that changes.
+Blocked exits are excluded from the automatic `Best` group,
 accessible exits are preferred there, and unknown exits fill it only when
 no accessible candidate exists.
 

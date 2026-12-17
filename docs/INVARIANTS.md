@@ -210,8 +210,11 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   unsupported countries accessible and reported zero blocked. The Muse
   verdict therefore gates probe reachability on measured egress country:
   accessible requires every observed country on the supported list
-  (launch list as of 2026-12-17, India excluded until web eligibility is
-  confirmed, `MUSE_SUPPORTED_COUNTRIES` overrides), any unsupported
+  (launch list last verified 2026-12-17, India excluded until web
+  eligibility is confirmed; production reads the
+  `MUSE_SUPPORTED_COUNTRIES` Actions variable through the probe
+  workflow env, empty or invalid falls back to the built-in set, so
+  region expansion is a variable edit, not a code change), any unsupported
   observed country is blocked with reason `region_unsupported`, and no
   country evidence is unknown, never accessible. The gate re-applies to
   carried rows and enriched configs so stale accessible verdicts cannot
