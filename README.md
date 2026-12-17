@@ -167,7 +167,12 @@ signal drift are detectable across cycles. Within each Muse tier, `Best`
 ordering adds a centred confidence bonus of
 `(confidence - 50) / 100 * 0.6` to the quality score, enough to reorder
 close exits without letting confidence rescue a poor exit or promote an
-unknown or blocked exit over an accessible one.
+unknown or blocked exit over an accessible one. `Best` selection also
+prefers diversity: at most 3 of its 10 exits share one ASN and at most 5
+share one measured country, so one provider's bad hour cannot empty the
+group. The caps are a preference, not a gate; when too few candidates
+survive them, remaining slots fill with the best remaining exits
+regardless of caps. Exits with no measured ASN are uncapped on that axis.
 
 Confidence also carries a bounded longitudinal adjustment from
 `egress-history.json`, the decayed per-exit and per-ASN record the probe

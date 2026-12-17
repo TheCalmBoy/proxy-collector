@@ -35,7 +35,7 @@
   "cf_workers": {
     "proxy-chain-subscription": {
       "path": "workers/proxy-chain-subscription/",
-      "file": "src/index.js (1552 lines, 69376 bytes)",
+      "file": "src/index.js (1613 lines, 71221 bytes)",
       "endpoint": "GET /sub and GET /version",
       "purpose": "Subscription endpoint. Reads base64 entrypoint URIs (entry64: a node link, or a worker-internal masque:// shape), chains feed exits behind EACH entrypoint with dialer-proxy, renders the result in the client's format, labels exits with plain Muse accessible/blocked verdicts, and tiers the Best group by Muse access before quality score.",
       "format_detection": "User-Agent first (clash/mihomo/stash -> mihomo, sing-box/nekobox -> sing-box, xray/v2rayng/mahsa -> links); ?format= overrides",

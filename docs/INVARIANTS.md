@@ -300,7 +300,13 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   served aged instead of hard-failing the subscription; past the hard limit
   it is ignored and the feed serves unfiltered. Muse access gates `Best`
   without entering `qualityScore`, and an inconclusive probe run never
-  empties `Best` on its own. Equal scores keep feed order.
+  empties `Best` on its own. Equal scores keep feed order. `Best`
+  diversity caps (3 per ASN, 5 per measured country) are a preference
+  inside the Muse tier, never a gate: selection keeps a wider candidate
+  pool than the 10 slots, picks in rank order under the caps, then fills
+  any shortfall with the best remaining candidates regardless of caps.
+  Missing ASN evidence is uncapped rather than bucketed together, or old
+  health rows would crowd each other out for lacking a field.
 - The feed is cached between requests; it changes on the pipeline's
   schedule, not per request.
 
