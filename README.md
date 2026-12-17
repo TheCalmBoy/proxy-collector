@@ -20,9 +20,9 @@ It runs in two places:
 | `workers/proxy-pipeline-heartbeat/` | the Worker that wakes the pipeline every 30 min |
 | `CODE_MAP.json` | machine-readable map of the above |
 
-Every Worker lives under `workers/`, holding what Cloudflare actually runs.
-The committed `index.js` files are the Worker source; Wrangler bundles each `main` at
-deploy time, so generated bundles and source maps are not committed.
+Every Worker lives under `workers/<name>/`, with its source in `src/index.js`
+and `wrangler.json` pointing `main` at that file. Wrangler bundles each `main`
+at deploy time, so generated bundles and source maps are not committed.
 
 ## Scheduling
 

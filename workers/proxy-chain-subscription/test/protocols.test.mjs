@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../index.js";
+import worker from "../src/index.js";
 
 const FEED = [
   "hysteria2://secret@192.0.2.1:443?obfs=salamander&obfs-password=pad&sni=front.example&alpn=h3#hy2",

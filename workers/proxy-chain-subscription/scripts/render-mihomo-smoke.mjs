@@ -1,4 +1,4 @@
-import { mihomo } from "../index.js";
+import { mihomo } from "../src/index.js";
 
 // Produce a deterministic profile through the production renderer. CI feeds
 // this to the Mihomo binary so renderer output is checked by the real client.

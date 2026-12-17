@@ -1,6 +1,6 @@
 {
   "name": "proxy-pipeline-heartbeat",
-  "main": "index.js",
+  "main": "src/index.js",
   "compatibility_date": "2026-10-11",
   "triggers": {
     "crons": ["*/30 * * * *"]

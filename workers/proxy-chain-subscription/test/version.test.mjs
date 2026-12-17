@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../index.js";
+import worker from "../src/index.js";
 
 test("GET /version returns the deployed Git SHA as JSON", async () => {
   const response = await worker.fetch(

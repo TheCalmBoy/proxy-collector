@@ -35,7 +35,7 @@
   "cf_workers": {
     "proxy-chain-subscription": {
       "path": "workers/proxy-chain-subscription/",
-      "file": "index.js (Worker source; Wrangler bundles main at deploy time)",
+      "file": "src/index.js (Worker source; Wrangler bundles main at deploy time)",
       "endpoint": "GET /sub and GET /version",
       "purpose": "Subscription endpoint. Reads base64 entrypoint URIs (entry64: a node link, or a worker-internal masque:// shape), chains feed exits behind EACH entrypoint with dialer-proxy, and renders the result in the client's format.",
       "format_detection": "User-Agent first (clash/mihomo/stash -> mihomo, sing-box/nekobox -> sing-box, xray/v2rayng/mahsa -> links); ?format= overrides",
@@ -60,13 +60,13 @@
     },
     "proxy-egress-ip-check": {
       "path": "workers/proxy-egress-ip-check/",
-      "file": "index.js (165 lines, 5776 bytes)",
+      "file": "src/index.js (165 lines, 5776 bytes)",
       "purpose": "Egress IP verification. Downloads a payload and streams it back so the probe can measure real throughput.",
       "apis_used": ["api.ffraud.com"],
       "key_functions": ["json", "isIpAddress", "addressFamily", "downloadResponse"]
     },
     "proxy-pipeline-heartbeat": {
-      "source": "workers/proxy-pipeline-heartbeat/index.js (hand-written ESM; no bundler step)",
+      "source": "workers/proxy-pipeline-heartbeat/src/index.js (hand-written ESM; no bundler step)",
       "purpose": "The pipeline's only clock. A 30-min Cloudflare cron POSTs repository_dispatch(update-now) to GitHub; update.yml collects, publishes, and chains probe-egress. Stateless: one POST per beat, no decisions, no counter.",
       "cron": "*/30 * * * *",
       "env_vars_required": ["GITHUB_TOKEN"],

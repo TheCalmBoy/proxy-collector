@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../index.js";
+import worker from "../src/index.js";
 
 const FEED = [
   "vless://11111111-2222-3333-4444-555555555555@1.1.1.1:443?encryption=none&type=tcp&security=none#US-RES-Test-AAAA1111",

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { friendlyExitName, qualityScore } from "../index.js";
+import { friendlyExitName, qualityScore } from "../src/index.js";
 
 const proxy = { type: "vless", name: "US-RES-X-ABCDEF12", server: "1.1.1.1", port: 443 };
 const baseHealth = {
