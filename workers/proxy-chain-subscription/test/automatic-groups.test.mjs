@@ -99,15 +99,17 @@ test("Clean is unlimited and ignores the Best diversity caps", () => {
   assert.equal(groups.fast.length, 10);
 });
 
-test("Restricted set covers sanctioned and heavily censored countries", () => {
+test("Restricted set covers sanctioned and censored countries", () => {
   const restricted = [
-    "AE", "AZ", "BH", "BY", "CN", "CU", "EG", "ET", "IR", "KP", "KZ", "MM",
-    "NI", "PK", "QA", "RU", "RW", "SA", "SD", "SY", "TH", "TJ", "TM", "TR",
-    "UZ", "VE", "VN",
+    "AE", "AO", "AZ", "BD", "BH", "BY", "CN", "CU", "DZ", "EG", "ET", "ID",
+    "IN", "IQ", "IR", "JO", "KG", "KH", "KP", "KW", "KZ", "LB", "LK", "LY",
+    "MA", "MM", "MY", "NG", "NI", "OM", "PH", "PK", "QA", "RU", "RW", "SA",
+    "SD", "SG", "SY", "TH", "TJ", "TM", "TN", "TR", "UG", "UZ", "VE", "VN",
+    "ZW",
   ];
   for (const code of restricted)
     assert.ok(isRestrictedExit({ primary_country: code }, null), code);
-  for (const code of ["US", "DE", "ID", "MY", "DZ", "KW", "OM", "IN", "SG"])
+  for (const code of ["US", "DE", "HU", "BR", "KR", "MX", "KE", "UA"])
     assert.ok(!isRestrictedExit({ primary_country: code }, null), code);
   assert.ok(isRestrictedExit(
     { primary_country: "DE", classification: { countries: ["DE", "VN"] } },
