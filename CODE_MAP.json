@@ -20,7 +20,7 @@
       "3. DNS prewarm (32 threads) -> TCP probe -> HTTPS gate -> speed test",
       "4. Country verification via DB-IP Lite MMDB + ip-api (roaming egress pool)",
       "5. Output: all.txt + countries/<CC>.txt (+ base64, manifest.json, source_map.json, ATTRIBUTION.txt) to gh-pages",
-      "6. proxy-egress-ip-check Worker measures egress IPs for the probe workflow; probe-egress publishes egress-health.json with stability, median quality statistics, latency, and Muse/YT Music access verdicts per exit",
+      "6. proxy-egress-ip-check Worker measures egress IPs for the probe workflow; probe-egress publishes egress-health.json with stability, median quality statistics, latency, and YT Music access verdicts per exit",
       "7. proxy-chain-subscription Worker serves chained subscriptions from the published feed"
     ]
   },
@@ -35,9 +35,9 @@
   "cf_workers": {
     "proxy-chain-subscription": {
       "path": "workers/proxy-chain-subscription/",
-      "file": "src/index.js (1665 lines, 73617 bytes)",
+      "file": "src/index.js (1661 lines, 73377 bytes)",
       "endpoint": "GET /sub and GET /version",
-      "purpose": "Subscription endpoint. Reads base64 entrypoint URIs (entry64: a node link, or a worker-internal masque:// shape), chains feed exits behind EACH entrypoint with dialer-proxy, renders the result in the client's format, labels exits with plain Muse accessible/blocked verdicts, and tiers the Best group by Muse access before quality score.",
+      "purpose": "Subscription endpoint. Reads base64 entrypoint URIs (entry64: a node link, or a worker-internal masque:// shape), chains feed exits behind EACH entrypoint with dialer-proxy, renders the result in the client's format, labels exits by risk, kind, and YT Music reachability, and renders Best, Fast, and Clean automatic groups from measured egress quality.",
       "format_detection": "User-Agent first (clash/mihomo/stash -> mihomo, sing-box/nekobox -> sing-box, xray/v2rayng/mahsa -> links); ?format= overrides",
       "query_options": {
         "format": "mihomo | sing-box | xray | links (clash and clash-meta alias to mihomo)",
@@ -68,7 +68,7 @@
       "env": {
         "FEED_ORIGIN": "overrides the feed origin"
       },
-      "tests": "test/*.mjs run with `node --test` (chains, dns, ech, embed, filters/etag, health, limits, mihomo golden/types, Muse signal and Best gate, protocols, quality score, secure, version); scripts/verify-chain.sh parses the rendered YAML, starts mihomo, fetches through the chain, and reports the egress country"
+      "tests": "test/*.mjs run with `node --test` (automatic groups, chains, dns, ech, embed, filters/etag, health, limits, mihomo golden/types, protocols, quality score, secure, version); scripts/verify-chain.sh parses the rendered YAML, starts mihomo, fetches through the chain, and reports the egress country"
     },
     "proxy-egress-ip-check": {
       "path": "workers/proxy-egress-ip-check/",
@@ -140,10 +140,10 @@
     "run_tests.py": "Runs the test suite without a container or package install; `python3 run_tests.py [name-fragment]`",
     "tools/": {
       "verify.py": "43515 bytes, 1181 lines - TCP/HTTP/Speed gates and proxy scoring",
-      "probe_egress.py": "93878 bytes, 2552 lines - Egress IP probing",
+      "probe_egress.py": "46769 bytes, 1300 lines - Egress IP probing",
       "country_consistency.py": "4950 bytes, 127 lines - Country verification",
       "ipapi_proxy_pool.py": "2994 bytes, 108 lines - ip-api egress proxy pool sidecar",
-      "s3diag.py": "7071 bytes, 177 lines - Stage 3 failure classification",
+      "s3diag.py": "7014 bytes, 176 lines - Stage 3 failure classification",
       "ab_translate.py": "15845 bytes, 384 lines - Translation helpers for A/B experiment artifacts",
       "endpoint_safety.py": "3742 bytes, 129 lines - Public DNS resolution and pinned endpoint safety checks",
       "source_retries.py": "427 bytes, 17 lines - Capped Retry-After policy for upstream source requests",
@@ -163,20 +163,18 @@
   },
   "tests": {
     "runner": "python3 run_tests.py [name-fragment]",
-    "count": 41,
+    "count": 37,
     "files": [
       "tests/test_ab_translation_fixes.py", "tests/test_base64_feed.py", "tests/test_classify.py",
       "tests/test_code_map.py", "tests/test_country_consistency.py", "tests/test_dashboard.py",
-      "tests/test_dns_cache.py", "tests/test_dns_prewarm.py", "tests/test_egress_history.py",
-      "tests/test_egress_quality_stats.py", "tests/test_endpoint_safety.py",
-      "tests/test_health_speed_verdict.py", "tests/test_https_gate_stability.py",
-      "tests/test_muse_confidence.py", "tests/test_muse_verdict.py", "tests/test_per_source_survival.py",
-      "tests/test_probe_efficiency.py", "tests/test_probe_egress.py", "tests/test_probe_egress_retry.py",
-      "tests/test_probe_health_union.py", "tests/test_probe_inbound_ports.py", "tests/test_proxy_uri.py",
-      "tests/test_publish_step.py", "tests/test_rejected_endpoints.py",
-      "tests/test_resolve_host_robustness.py", "tests/test_retry_after_cap.py",
-      "tests/test_sing_box_batch_robustness.py", "tests/test_socks_connect.py",
-      "tests/test_source_attribution.py", "tests/test_speed_test_verdict.py",
+      "tests/test_dns_cache.py", "tests/test_dns_prewarm.py", "tests/test_egress_quality_stats.py",
+      "tests/test_endpoint_safety.py", "tests/test_health_speed_verdict.py",
+      "tests/test_https_gate_stability.py", "tests/test_per_source_survival.py",
+      "tests/test_probe_egress.py", "tests/test_probe_egress_retry.py", "tests/test_probe_health_union.py",
+      "tests/test_probe_inbound_ports.py", "tests/test_proxy_uri.py", "tests/test_publish_step.py",
+      "tests/test_rejected_endpoints.py", "tests/test_resolve_host_robustness.py",
+      "tests/test_retry_after_cap.py", "tests/test_sing_box_batch_robustness.py",
+      "tests/test_socks_connect.py", "tests/test_source_attribution.py", "tests/test_speed_test_verdict.py",
       "tests/test_stage23_concurrency.py", "tests/test_udp_associate_probe.py",
       "tests/test_udp_nonblocking.py", "tests/test_udp_probe_capability.py", "tests/test_uri_protocols.py",
       "tests/test_uri_tls_fields.py", "tests/test_uri_transports.py", "tests/test_verify.py",
@@ -185,6 +183,7 @@
     ],
     "worker": "workers/proxy-chain-subscription/test/*.mjs and workers/proxy-pipeline-heartbeat/test/*.mjs run with `node --test`; see tests.worker_files for the mechanical list",
     "worker_files": [
+      "workers/proxy-chain-subscription/test/automatic-groups.test.mjs",
       "workers/proxy-chain-subscription/test/chains.test.mjs",
       "workers/proxy-chain-subscription/test/dns.test.mjs",
       "workers/proxy-chain-subscription/test/ech.test.mjs",
@@ -194,7 +193,6 @@
       "workers/proxy-chain-subscription/test/limits.test.mjs",
       "workers/proxy-chain-subscription/test/mihomo-golden.test.mjs",
       "workers/proxy-chain-subscription/test/mihomo-types.test.mjs",
-      "workers/proxy-chain-subscription/test/muse-signal.test.mjs",
       "workers/proxy-chain-subscription/test/protocols.test.mjs",
       "workers/proxy-chain-subscription/test/quality-score.test.mjs",
       "workers/proxy-chain-subscription/test/secure.test.mjs",
@@ -208,7 +206,8 @@
     "2026-10-15": "ECH output format corrected; round-robin across entrypoints fixed; whole-node byte capping; direct rules for private ranges; ?secure=1 and ?ech=embed added.",
     "2026-10-16": "The three size caps (per-entry bytes, entry count, response bytes) were removed: the worker now renders the whole feed. They only ever mattered for an unauthenticated public endpoint, and they cost a binary-search re-render whenever the feed grew. The tester's six silent field losses were fixed the same day (reality emitted without enabled, alpn, insecure, fp, httpupgrade/h2, hy2/tuic/anytls, vmess tls) - 0xRadikal 13.46% -> 23.61%, whitedns 5.96% -> 15.17%. patterniha/Free-Configs was removed at 0.0% in two full runs (dead pinned edge, handshake-dropped SNI names measured from inside Iran). Later the same day the heartbeat was consolidated: two source copies of one deployed Worker existed (heartbeat/ and workers/proxy-pipeline-heartbeat/, same name), the beat moved from */15 to */30 so the chain fits inside its own beat, the orphaned standalone-probe dispatch was dropped, and freshness-watchdog.yml plus tools/freshness_watch.py were deleted.",
     "2026-10-17": "Subscription worker: masque:// entrypoints added. Cloudflare WARP over HTTP/2 is a config-only proxy - mihomo has no masque node scheme - so the worker transcodes a worker-internal URI (server, port, private-key, public-key, ip, ipv6, sni, network, mtu, handshake-timeout) into a type: masque proxy block and refuses the formats that cannot express it (406 masque_entry_requires_mihomo_format). The same day the entrypoint round-robin from 2026-10-15 was reverted: it gave each exit a single entrypoint, so an exit was reachable through one hop only (148 exits via ET1, 147 via ET2 on a 295-exit feed) and the loss was invisible - the proxy count still looked right and the config still validated. Every exit is now rendered once per entrypoint, named ETn - <exit>, each dialing through its own entrypoint.",
-    "2026-12-17": "Worker sources moved under workers/<name>/src/index.js. The Gemini egress signal was replaced by a Muse access verdict (accessible/blocked/unknown from a bounded muse.ai page probe) with plain Muse check/cross config names and a Best group that excludes blocked exits and prefers accessible ones. Egress quality ranking moved to median fraud/speed, log-scale latency, and stability penalties. CODE_MAP.json mechanical fields are now regenerated and guarded by scripts/update_code_map.py. Python proxy URI parsing was deduplicated into tools/proxy_uri.py; the probe stage gained the hysteria2/tuic/anytls schemes and TLS/transport fields its stale parser copy had been dropping after Phase 1 verified them. Code comments and docstrings were removed across the repo; the durable rationale they carried moved to docs/INVARIANTS.md. The Muse verdict then gained a supported-country eligibility gate with reason codes after the first production cycle showed reachable-but-region-blocked exits labelled accessible. Muse verdicts then gained a layered confidence score with geo consensus, reputation flags, auth-path reachability, page fingerprint, and timing signals, applied inside the existing Best tiers."
+    "2026-12-17": "Worker sources moved under workers/<name>/src/index.js. The Gemini egress signal was replaced by a Muse access verdict (accessible/blocked/unknown from a bounded muse.ai page probe) with plain Muse check/cross config names and a Best group that excludes blocked exits and prefers accessible ones. Egress quality ranking moved to median fraud/speed, log-scale latency, and stability penalties. CODE_MAP.json mechanical fields are now regenerated and guarded by scripts/update_code_map.py. Python proxy URI parsing was deduplicated into tools/proxy_uri.py; the probe stage gained the hysteria2/tuic/anytls schemes and TLS/transport fields its stale parser copy had been dropping after Phase 1 verified them. Code comments and docstrings were removed across the repo; the durable rationale they carried moved to docs/INVARIANTS.md. The Muse verdict then gained a supported-country eligibility gate with reason codes after the first production cycle showed reachable-but-region-blocked exits labelled accessible. Muse verdicts then gained a layered confidence score with geo consensus, reputation flags, auth-path reachability, page fingerprint, and timing signals, applied inside the existing Best tiers.",
+    "2026-12-18": "The Muse access probe, confidence score, geo-consensus lookup, and longitudinal egress history were removed entirely: no muse.ai or auth fetch, no Muse tag in config names, no muse field in health or enriched rows (legacy fields are stripped from carried rows), no dashboard section, and egress-history.json is no longer fetched or published. Selection was already independent of it; Best, Fast, and Clean rank on measured egress quality only."
   },
   "paths": {
     "dashboard/": "Static dashboard source copied to the published gh-pages index.",

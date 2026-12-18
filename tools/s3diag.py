@@ -14,7 +14,6 @@ CONC = int(os.environ.get("PROBE_CONC", str(verify.SPEED_CONCURRENCY)))
 SITE_CHECKS = [
     ("example", "https://example.com/", "control"),
     ("youtube", "https://www.youtube.com/", "ip-reputation"),
-    ("muse", "https://muse.ai/", "geo + ip-reputation"),
     ("chatgpt", "https://chatgpt.com/", "geo + ip-reputation"),
     ("spotify", "https://open.spotify.com/", "geo + ip-reputation"),
 ]

@@ -42,9 +42,6 @@ def _run(speed_mb_s: float | None) -> dict:
     with mock.patch.object(probe_egress.asyncio, "create_subprocess_exec",
                            new=mock.AsyncMock(return_value=FakeProc())):
         with mock.patch.object(
-            probe_egress, "_muse_probe",
-            new=mock.AsyncMock(return_value={"status": "unknown"}),
-        ), mock.patch.object(
             probe_egress, "_ytmusic_probe",
             new=mock.AsyncMock(return_value={"status": "unknown"}),
         ):
@@ -89,7 +86,7 @@ class SpeedVerdictTests(unittest.TestCase):
         self.assertTrue(out["speed_ok"])
         self.assertAlmostEqual(out["download_mb_s"], 12.8, places=1)
 
-    def test_final_pass_can_skip_a_second_muse_request(self):
+    def test_final_pass_can_skip_a_second_ytmusic_request(self):
         payload = _worker_payload(5.0)
 
         class FakeProc:
@@ -102,18 +99,14 @@ class SpeedVerdictTests(unittest.TestCase):
             probe_egress.asyncio, "create_subprocess_exec",
             new=mock.AsyncMock(return_value=FakeProc()),
         ), mock.patch.object(
-            probe_egress, "_muse_probe", new=mock.AsyncMock()
-        ) as muse_probe, mock.patch.object(
             probe_egress, "_ytmusic_probe", new=mock.AsyncMock()
         ) as ytmusic_probe:
             out = asyncio.run(_speed_test(
                 _record(), "https://worker.example", "tok", asyncio.Semaphore(1),
-                probe_muse=False,
                 probe_ytmusic=False,
             ))
 
         self.assertTrue(out["ok"])
-        muse_probe.assert_not_awaited()
         ytmusic_probe.assert_not_awaited()
 
 

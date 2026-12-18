@@ -16,13 +16,6 @@ def _row(rid: str, hours_old: float = 0.0) -> dict:
         "server_port": 443,
         "classification": {"type": "stable", "country": "DE"},
         "download_mb_s": 20.0,
-        "muse": {"status": "unknown", "rounds": 0, "http_status": None,
-                 "final_host": None, "final_path": None,
-                 "reason": "not_probed", "auth": {},
-                 "ttfb_ms_median": None, "total_ms_median": None,
-                 "fingerprint": None, "body_bytes": None,
-                 "embedded_country": None, "embedded_locale": None,
-                 "confidence": None, "signals": {}},
         "ip_count": 1,
         "unique_ips": [f"10.0.0.{rid[-1] if rid[-1].isdigit() else '1'}"],
         "ip_family": "v4",
@@ -86,19 +79,24 @@ class TestHealthUnion(unittest.TestCase):
             self.assertEqual(0, carried, f"bad previous shape {bad!r} must not carry")
             self.assertEqual({"KEPT0002"}, set(merged))
 
-    def test_carried_pre_muse_row_reads_muse_unknown(self):
-        prev = _prev("OLDMUSE1")
-        row = prev["configs"]["OLDMUSE1"]
-        del row["muse"]
+    def test_carried_row_strips_legacy_service_fields(self):
+        prev = _prev("LEGACY01")
+        row = prev["configs"]["LEGACY01"]
+        row["muse"] = {"status": "accessible", "confidence": 90}
         row["gemini"] = {"status": "clean", "clean": True, "flagged": False,
                          "rounds": 1}
+        row["classification"]["ffraud_countries"] = ["DE"]
+        row["classification"]["ffraud_connection_types"] = ["residential"]
         merged, carried = probe_egress.merge_previous_health(
-            prev, {}, pool_ids={"OLDMUSE1"}
+            prev, {}, pool_ids={"LEGACY01"}
         )
         self.assertEqual(1, carried)
-        self.assertNotIn("gemini", merged["OLDMUSE1"])
-        self.assertEqual("unknown", merged["OLDMUSE1"]["muse"]["status"])
-        self.assertEqual(0, merged["OLDMUSE1"]["muse"]["rounds"])
+        self.assertNotIn("gemini", merged["LEGACY01"])
+        self.assertNotIn("muse", merged["LEGACY01"])
+        self.assertNotIn(
+            "ffraud_countries", merged["LEGACY01"]["classification"])
+        self.assertNotIn(
+            "ffraud_connection_types", merged["LEGACY01"]["classification"])
 
     def test_mixed_pool_keeps_both_fresh_and_carried_rows(self):
         prev = _prev("A1111111", "B2222222")

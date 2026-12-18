@@ -10,47 +10,23 @@ const baseHealth = {
   classification: { min_fraud_score: 10, connection_type: "residential" },
 };
 
-test("Muse label says accessible or blocked in plain words", () => {
-  const accessible = friendlyExitName("US", 0, proxy, {
-    node: { ...baseHealth, muse: { status: "accessible" } },
-  });
-  assert.match(accessible, /Muse ✓/);
-  assert.doesNotMatch(accessible, /HTTP|2xx|3xx/);
-
-  const blocked = friendlyExitName("US", 0, proxy, {
-    node: { ...baseHealth, muse: { status: "blocked" } },
-  });
-  assert.match(blocked, /Muse ✗/);
-});
-
-test("Unknown or missing Muse verdict gets no label", () => {
-  const unknown = friendlyExitName("US", 0, proxy, {
-    node: { ...baseHealth, muse: { status: "unknown" } },
-  });
-  assert.doesNotMatch(unknown, /Muse/);
-
-  const oldHealthRow = friendlyExitName("US", 0, proxy, {
-    node: { ...baseHealth },
-  });
-  assert.doesNotMatch(oldHealthRow, /Muse/);
+test("Legacy service verdict in stale health gets no label", () => {
+  for (const status of ["accessible", "blocked", "unknown"]) {
+    const name = friendlyExitName("US", 0, proxy, {
+      node: { ...baseHealth, muse: { status } },
+    });
+    assert.doesNotMatch(name, /Muse/);
+  }
 });
 
 test("YT Music label is shown on its own evidence", () => {
   const name = friendlyExitName("US", 0, proxy, {
     node: {
       ...baseHealth,
-      muse: { status: "unknown" },
       ytmusic: { status: "ok", region_verified: false },
     },
   });
   assert.match(name, /YT Music reachable/);
-  assert.doesNotMatch(name, /Muse/);
-});
-
-test("Muse status does not change the service-neutral quality score", () => {
-  const accessible = qualityScore({ ...baseHealth, muse: { status: "accessible" } }, 20);
-  const blocked = qualityScore({ ...baseHealth, muse: { status: "blocked" } }, 20);
-  assert.equal(accessible, blocked);
 });
 
 test("YT Music status does not change proxy ranking", () => {
@@ -76,27 +52,12 @@ function bestFixture(specs) {
         ...(spec.countries === undefined ? {} : { countries: spec.countries }),
         ...(spec.asn === undefined ? {} : { asns: [spec.asn] }),
       },
-      ...(spec.status === undefined
-        ? {}
-        : { muse: { status: spec.status, confidence: spec.confidence ?? null } }),
     };
     speedByEndpoint[`${server}:443`] = spec.speed;
     return { proxy: exitProxy, name: spec.name };
   });
   return { countries: [{ code: "US", variants }], healthById, speedByEndpoint };
 }
-
-test("Muse-blocked exits are eligible for Best, Fast, and Clean", () => {
-  const { countries, healthById, speedByEndpoint } = bestFixture([
-    { name: "blocked-fast", status: "blocked", speed: 50 },
-    { name: "accessible-slow", status: "accessible", speed: 6 },
-    { name: "unknown-mid", status: "unknown", speed: 20 },
-  ]);
-  const groups = groupVariants(countries, healthById, speedByEndpoint);
-  for (const items of [groups.best, groups.fast, groups.clean])
-    assert.ok(items.map((item) => item.name).includes("blocked-fast"));
-  assert.equal(groups.fast[0].name, "blocked-fast");
-});
 
 test("Fast prefers top speed despite a dirtier IP, cleanliness still breaks ties", () => {
   const { countries, healthById, speedByEndpoint } = bestFixture([

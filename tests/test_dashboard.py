@@ -15,30 +15,23 @@ class DashboardTests(unittest.TestCase):
     def setUpClass(cls):
         cls.html = DASHBOARD.read_text(encoding="utf-8")
 
-    def test_muse_section_controls_and_columns_exist(self):
+    def test_summary_cards_and_tables_exist(self):
         for marker in (
-            'id="muse-summary"',
-            'id="muse-filter"',
-            'id="muse-sort"',
-            'id="muse-rows"',
-            'id="muse-showing"',
-            "<th>Muse</th>",
-            "<th>Confidence</th>",
-            "<th>Auth</th>",
-            "<th>Geo consensus</th>",
-            "<th>Reason</th>",
+            'id="exit-count"',
+            'id="country-count"',
+            'id="health-count"',
+            'id="stale-count"',
+            'id="protocols"',
+            'id="countries"',
         ):
             self.assertIn(marker, self.html)
+        self.assertNotIn("muse", self.html.lower())
+        self.assertNotIn("confidence", self.html.lower())
 
     def test_all_interpolated_values_use_text_content(self):
         self.assertNotIn("innerHTML", self.html)
-        self.assertIn("td.textContent = value", self.html)
-        self.assertIn("body.replaceChildren()", self.html)
-
-    def test_old_health_rows_without_muse_are_handled(self):
-        self.assertIn('"missing"', self.html)
-        self.assertIn("confidence === null", self.html)
-        self.assertIn("no verdict", self.html)
+        self.assertIn("name.textContent = label", self.html)
+        self.assertIn("total.textContent = number(count)", self.html)
 
     def test_no_new_dependencies_and_no_server_display(self):
         self.assertNotIn("<script src", self.html)
