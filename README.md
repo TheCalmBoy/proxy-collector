@@ -17,7 +17,7 @@ It runs in two places:
 | `.github/workflows/` | the jobs — see [Scheduling](#scheduling) |
 | `workers/proxy-chain-subscription/` | the subscription endpoint clients point at |
 | `workers/proxy-egress-ip-check/` | measures an exit's public IP and download speed |
-| `workers/proxy-pipeline-heartbeat/` | the Worker that wakes the pipeline every 30 min |
+| `workers/proxy-pipeline-heartbeat/` | the Worker that wakes the pipeline hourly |
 | `CODE_MAP.json` | machine-readable map of the above |
 | `docs/INVARIANTS.md` | measured rationale behind the pipeline's rules; code carries no comments |
 | `docs/errors.md` | subscription Worker error codes |
@@ -31,7 +31,7 @@ at deploy time, so generated bundles and source maps are not committed.
 GitHub's free-tier `schedule:` crons stopped firing for this repo on 2026-10-01 and froze
 the pipeline. Nothing here relies on `schedule:` any more.
 
-Every 30 minutes a Cloudflare cron on `workers/proxy-pipeline-heartbeat/` POSTs a
+Every hour a Cloudflare cron on `workers/proxy-pipeline-heartbeat/` POSTs a
 `repository_dispatch` (`update-now`). It runs on a different platform, so GitHub's
 best-effort scheduler cannot skip it. `update.yml` receives that event directly: fetch →
 verify → publish to `gh-pages`, then chain `probe-egress.yml` with `gh workflow run`, so
@@ -41,10 +41,14 @@ The heartbeat's manual HTTP trigger requires a separate `MANUAL_TRIGGER_TOKEN` s
 and an `Authorization: Bearer <token>` header. The scheduled cron dispatch does not use
 this manual token.
 
-The beat is 30 minutes rather than 15 because a full chain is update (~6.5 min median,
-12.5 max) plus probe (~5.2 min). At a 15-minute beat the next tick landed mid-chain, the
-update queued on its concurrency group instead of running, and its chained probe landed
-~6 min after the previous probe with no new pool in between.
+The cron still ticks every 30 minutes but only the on-the-hour tick dispatches. The
+Workers free plan allows 100k requests/day across all Workers, and each pipeline cycle
+spends thousands of egress-Worker requests (one per verified config in verify, one per
+probed config in the probe's initial round). At a 30-minute beat that reached 75% of
+the daily budget by 11:00 UTC on 2026-12-18. Hourly dispatch, egress lookups only for
+speed-test survivors, and a trace-based final probe round keep the cycle cost inside
+the free plan. Subscription responses without personal entries are publicly cacheable
+for 5 minutes and carry a 6-hour profile update interval.
 
 Every workflow is also runnable by hand via `workflow_dispatch`.
 

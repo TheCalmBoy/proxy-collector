@@ -1156,36 +1156,25 @@ async def main() -> int:
 
         print(f"[t2] stability loop done in {time.monotonic() - phase_started:.0f}s total", flush=True)
 
-        print("Running final speed test via Worker...", flush=True)
+        print("Running final stability check via Cloudflare trace...", flush=True)
         await _ensure_core()
-        first_by_id = {record["id"]: result for record, result in zip(records, first)}
-        final = await asyncio.gather(*(
-            _speed_test(
-                record,
-                worker_url,
-                worker_token,
-                semaphore,
-                probe_ytmusic=not first_by_id.get(record["id"], {}).get("ok", False),
-            )
-            for record, _ in live
-        ))
+        final = await _run_stability_check([r for r, _ in live])
         ok = sum(1 for r in final if r.get("ok"))
         print(f"Final: {ok}/{len(live)} returned an IP", flush=True)
         print(f"[t3] final round done in {time.monotonic() - phase_started:.0f}s total", flush=True)
         _print_error_breakdown(final, "Final")
 
-        for r in final:
+        for (record, _), r in zip(live, final):
             if r.get("ok"):
-                rid = r["id"]
+                rid = record["id"]
                 ip_history[rid].append(r.get("ip"))
-                speed_history[rid].append(r.get("download_mb_s"))
-                fraud_history[rid].append(r.get("fraud_score"))
                 country_history[rid].append(r.get("country"))
-                hosting_history[rid].append(r.get("hosting"))
-                latency_history[rid].append(r.get("latency_ms"))
-                ytmusic_history[rid].append(r.get("ytmusic"))
-                for key in signal_keys:
-                    signal_history[rid][key].append(r.get(key))
+                if speed_history[rid]:
+                    speed_history[rid].append(speed_history[rid][-1])
+                if fraud_history[rid]:
+                    fraud_history[rid].append(fraud_history[rid][-1])
+                if hosting_history[rid]:
+                    hosting_history[rid].append(hosting_history[rid][-1])
 
     finally:
         core.terminate()

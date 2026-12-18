@@ -35,7 +35,7 @@
   "cf_workers": {
     "proxy-chain-subscription": {
       "path": "workers/proxy-chain-subscription/",
-      "file": "src/index.js (1677 lines, 74027 bytes)",
+      "file": "src/index.js (1682 lines, 74198 bytes)",
       "endpoint": "GET /sub and GET /version",
       "purpose": "Subscription endpoint. Reads base64 entrypoint URIs (entry64: a node link, or a worker-internal masque:// shape), chains feed exits behind EACH entrypoint with dialer-proxy, renders the result in the client's format, labels exits by risk, kind, and YT Music reachability, and renders Best, Fast, and Clean automatic groups from measured egress quality.",
       "format_detection": "User-Agent first (clash/mihomo/stash -> mihomo, sing-box/nekobox -> sing-box, xray/v2rayng/mahsa -> links); ?format= overrides",
@@ -78,7 +78,7 @@
       "key_functions": ["json", "isIpAddress", "addressFamily", "downloadResponse"]
     },
     "proxy-pipeline-heartbeat": {
-      "source": "workers/proxy-pipeline-heartbeat/src/index.js (43 lines, 1415 bytes)",
+      "source": "workers/proxy-pipeline-heartbeat/src/index.js (48 lines, 1691 bytes)",
       "purpose": "The pipeline's only clock. A 30-min Cloudflare cron POSTs repository_dispatch(update-now) to GitHub; update.yml collects, publishes, and chains probe-egress. Stateless: one POST per beat, no decisions, no counter.",
       "cron": "*/30 * * * *",
       "env_vars_required": ["GITHUB_TOKEN"],
@@ -139,8 +139,8 @@
     },
     "run_tests.py": "Runs the test suite without a container or package install; `python3 run_tests.py [name-fragment]`",
     "tools/": {
-      "verify.py": "43515 bytes, 1181 lines - TCP/HTTP/Speed gates and proxy scoring",
-      "probe_egress.py": "46769 bytes, 1300 lines - Egress IP probing",
+      "verify.py": "43508 bytes, 1182 lines - TCP/HTTP/Speed gates and proxy scoring",
+      "probe_egress.py": "46382 bytes, 1289 lines - Egress IP probing",
       "country_consistency.py": "4950 bytes, 127 lines - Country verification",
       "ipapi_proxy_pool.py": "2994 bytes, 108 lines - ip-api egress proxy pool sidecar",
       "s3diag.py": "7014 bytes, 176 lines - Stage 3 failure classification",

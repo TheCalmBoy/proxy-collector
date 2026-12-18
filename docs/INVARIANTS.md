@@ -14,10 +14,15 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   `probe-egress.yml` must have no trigger of its own: the only path into it
   is the chain step in `update.yml`, so the probe always measures the pool
   that was just published.
-- The beat is 30 minutes, not 15. A full chain is update (~6.5 min median,
-  12.5 max) plus probe (~5.2 min); at 15 minutes the next tick landed
-  mid-chain, queued on the concurrency group, and its probe ran minutes
-  after the previous one with no new pool in between.
+- The cron ticks every 30 minutes but only the on-the-hour tick dispatches
+  (hourly pipeline). Workers free plan is 100k requests/day across all
+  Workers; each cycle spends thousands of egress-Worker requests, and a
+  30-minute beat reached 75% of the daily budget by 11:00 UTC on
+  2026-12-18. Do not raise dispatch frequency, add per-config Worker calls
+  in verify/probe, or remove the subscription cache headers without
+  recounting requests per cycle against that budget. Egress lookups happen
+  only for speed-test survivors, and the probe's final round uses
+  Cloudflare trace, not the Worker.
 - The chain uses `gh workflow run`, which needs `actions:write` on the job
   token. `workflow_run` cannot substitute: its jobs cannot read the
   triggering workflow's secrets. The probe's own concurrency group

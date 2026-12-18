@@ -65,6 +65,21 @@ class SpeedTestVerdict(unittest.TestCase):
         self.assertFalse(result["speed_ok"])
         self.assertEqual(result["error"], "speed_below_threshold")
 
+    def test_slow_transfer_spends_no_egress_worker_request(self):
+        stdout = b"\n__SPEED_METRICS__5000000 1.0 21.0"
+        egress = mock.AsyncMock(return_value={"ip": "9.9.9.9", "country": "US", "error": None})
+
+        async def scenario():
+            with _patched_process(stdout), mock.patch.object(verify, "_egress_ip", new=egress):
+                return await _speed_test(
+                    self._record(), "https://worker.example", "tok",
+                    asyncio.Semaphore(1),
+                )
+
+        result = asyncio.run(scenario())
+        self.assertEqual(result["error"], "speed_below_threshold")
+        egress.assert_not_called()
+
     def test_threshold_and_timeout_are_the_measured_values(self):
         self.assertEqual(verify.MIN_SPEED_MB_S, 1.0)
         self.assertEqual(verify.SPEED_MAX_TIME, 30)
