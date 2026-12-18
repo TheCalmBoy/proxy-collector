@@ -130,11 +130,13 @@ group. The caps are a preference, not a gate; when too few
 candidates survive them, remaining slots fill with the best
 remaining exits regardless of caps. Exits with no measured ASN are
 uncapped on that axis, and `Clean` has no diversity caps at all.
-Exits measured in sanctioned or heavily censored countries (AE,
-AZ, BH, BY, CN, CU, EG, ET, IR, KP, KZ, MM, NI, PK, QA, RU, RW,
-SA, SD, SY, TH, TJ, TM, TR, UZ, VE, VN, including cross-border
-exits observed there) never enter these groups; they stay in their
-own country groups. Country groups themselves order exits by the
+Exits measured in sanctioned or censored countries (49 codes:
+every Freedom on the Net 2025 Not Free country, Partly Free
+countries with documented state blocking or shutdowns such as ID,
+IN, MY, and SG, and unassessed filtering regimes such as DZ, KW,
+and OM; full list and basis in `docs/INVARIANTS.md`, including
+cross-border exits observed there) never enter these groups; they
+stay in their own country groups. Country groups themselves order exits by the
 quality score below, capped at 60 per country.
 
 Ranking reads typical rounds, not best ones. The probe publishes

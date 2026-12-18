@@ -288,28 +288,38 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   or over 40), so the exact cap inside that gap rarely binds. All
   three groups require fresh health (the `qualityScore >= 0`
   gate).
-- Exits measured in sanctioned or heavily censored countries never
-  enter `Best`, `Fast`, or `Clean`, however fast or clean: an exit
-  inside a national filtering regime inherits that filtering, so
-  it is not a freely usable exit. The restricted set is AE, AZ,
-  BH, BY, CN, CU, EG, ET, IR, KP, KZ, MM, NI, PK, QA, RU, RW, SA,
-  SD, SY, TH, TJ, TM, TR, UZ, VE, VN, judged on measured egress
-  country evidence (primary country, classification country, and
-  every observed rotation country, so a cross-border exit touching
-  a restricted country is excluded). The basis, checked
-  2026-12-18: every country Freedom House's Freedom on the Net
-  2025 (the last full 72-country edition) rated Not Free, meaning
-  a score under 40 (TH 39 down to CN and MM 9, including VN 22,
-  which prompted the expansion after a Vietnam exit reached
-  Clean), plus heavily censored countries that edition does not
-  assess: KP, SY, and TM (closed or near-closed networks, already
-  in the earlier sanctioned set), QA (state-directed ISP filtering
-  of political, morality, circumvention, and consumer VoIP
-  traffic, comparable to assessed AE, BH, and SA), and TJ
-  (routine blocking of news and social platforms and repeated
-  shutdowns). Partly Free countries with targeted blocking (for
-  example ID, MY, DZ, IN, SG) stay eligible: the bar is a national
-  filtering regime, not any content restriction. They remain in
+- Exits measured in sanctioned or censored countries never enter
+  `Best`, `Fast`, or `Clean`, however fast or clean: an exit inside
+  a filtering regime inherits that filtering, so it is not a freely
+  usable exit. The restricted set is AE, AO, AZ, BD, BH, BY, CN,
+  CU, DZ, EG, ET, ID, IN, IQ, IR, JO, KG, KH, KP, KW, KZ, LB, LK,
+  LY, MA, MM, MY, NG, NI, OM, PH, PK, QA, RU, RW, SA, SD, SG, SY,
+  TH, TJ, TM, TN, TR, UG, UZ, VE, VN, ZW (49 codes), judged on
+  measured egress country evidence (primary country, classification
+  country, and every observed rotation country, so a cross-border
+  exit touching a restricted country is excluded). The basis,
+  checked 2026-12-18: (1) every country Freedom House's Freedom on
+  the Net 2025 (the last full 72-country edition) rated Not Free,
+  score under 40 (TH 39 down to CN and MM 9, including VN 22);
+  (2) Partly Free countries from that edition with documented
+  state blocking of political, news, social, or VoIP traffic, or
+  recurring shutdowns, as a standing practice rather than a single
+  court order: AO, BD, ID, IN, IQ, JO, KG, KH, LB, LK, LY, MA, MY,
+  NG, PH, SG, TN, UG, ZW (scores 41-61; for example Indonesia's
+  ISP-level blocking regime, India's shutdowns and platform
+  blocking, Malaysia's and Singapore's state-directed site
+  blocking, Bangladesh's and Uganda's shutdowns). The owner
+  extended the bar to this tier on 2026-12-18 after the Not Free
+  expansion. Partly Free countries without a standing blocking
+  regime (for example HU, BR, KR, MX, KE, UA) stay eligible; the
+  bar is documented state filtering, not a low score alone.
+  (3) Heavily censored countries that edition does not assess: KP,
+  SY, TM (closed or near-closed networks), QA, KW, and OM
+  (state-directed ISP filtering of political, morality,
+  circumvention, and VoIP traffic, comparable to assessed AE, BH,
+  and SA), TJ (routine news/social blocking and shutdowns), and DZ
+  (Not Free in the 2024 edition, unassessed in 2025, with exam
+  messaging blocks and political site blocking). They remain in
   their own country groups for anyone who wants them; there is no
   separate restricted group. The list is a judgement call about
   where an exit is unlikely to be freely usable, not a legal

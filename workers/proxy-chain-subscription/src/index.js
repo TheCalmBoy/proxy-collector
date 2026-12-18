@@ -1062,9 +1062,11 @@ function groupScore(group, health, stage3Speed) {
     + weights.latency * latencyComponent(health);
 }
 var RESTRICTED_COUNTRIES = new Set([
-  "AE", "AZ", "BH", "BY", "CN", "CU", "EG", "ET", "IR", "KP", "KZ", "MM",
-  "NI", "PK", "QA", "RU", "RW", "SA", "SD", "SY", "TH", "TJ", "TM", "TR",
-  "UZ", "VE", "VN"
+  "AE", "AO", "AZ", "BD", "BH", "BY", "CN", "CU", "DZ", "EG", "ET", "ID",
+  "IN", "IQ", "IR", "JO", "KG", "KH", "KP", "KW", "KZ", "LB", "LK", "LY",
+  "MA", "MM", "MY", "NG", "NI", "OM", "PH", "PK", "QA", "RU", "RW", "SA",
+  "SD", "SG", "SY", "TH", "TJ", "TM", "TN", "TR", "UG", "UZ", "VE", "VN",
+  "ZW"
 ]);
 function observedCountriesOf(health, country) {
   const classification = health?.classification || {};
