@@ -1631,7 +1631,12 @@ var index_default = {
       return excludedCountries.size
         ? fail("no_proxies_match_filters", 404, healthHeaders())
         : fail("no_recently_verified_proxies", 503, healthHeaders());
-    const joinHeaders = { ...healthHeaders(), ...echHeaders };
+    const joinHeaders = {
+      ...healthHeaders(),
+      ...echHeaders,
+      "profile-update-interval": "6",
+      ...entries.length ? {} : { "cache-control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600" }
+    };
     if (format === "links" || !entries.length && (format === "xray" || format === "unknown")) {
       const links = countries.flatMap((group) => group.items.map((item, index) => withUriName(item.uri, group.baseNames[index])));
       if (entries.length)

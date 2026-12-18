@@ -22,7 +22,12 @@ async function beat(env) {
 }
 
 export default {
-  async scheduled(_event, env, _ctx) {
+  async scheduled(event, env, _ctx) {
+    const scheduledTime = event?.scheduledTime;
+    if (typeof scheduledTime === "number" && new Date(scheduledTime).getUTCMinutes() >= 30) {
+      console.log("skipping half-hour beat; pipeline runs hourly to stay inside the Workers free request budget");
+      return;
+    }
     await beat(env);
   },
 

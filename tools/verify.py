@@ -643,7 +643,6 @@ async def _speed_test(record: dict[str, Any], worker_url: str, token: str, semap
         "ok": False,
     }
 
-    ip_task = asyncio.create_task(_egress_ip(record, worker_url, token))
     config_lines = [
         f'proxy = "socks5h://127.0.0.1:{record["port"]}"',
         f'url = "https://speed.cloudflare.com/__down?bytes={SPEED_TEST_BYTES}"',
@@ -675,17 +674,19 @@ async def _speed_test(record: dict[str, Any], worker_url: str, token: str, semap
         except (UnicodeDecodeError, ValueError):
             pass
 
-    egress = await ip_task
+    if result["download_mb_s"] is None:
+        result["error"] = "no_speed_data"
+        return result
+    if result["download_mb_s"] < MIN_SPEED_MB_S:
+        result["error"] = "speed_below_threshold"
+        return result
+    egress = await _egress_ip(record, worker_url, token)
     if egress.get("error"):
         result["error"] = egress["error"]
-    elif result["download_mb_s"] is None:
-        result["error"] = "no_speed_data"
-    elif result["download_mb_s"] < MIN_SPEED_MB_S:
-        result["error"] = "speed_below_threshold"
-    else:
-        result["ok"] = True
-        result["error"] = None
-    result["speed_ok"] = result["ok"]
+        return result
+    result["ok"] = True
+    result["error"] = None
+    result["speed_ok"] = True
     result["ip"] = egress.get("ip")
     result["country"] = egress.get("country")
     return result

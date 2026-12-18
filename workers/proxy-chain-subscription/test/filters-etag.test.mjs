@@ -92,7 +92,8 @@ test("matching If-None-Match returns a bodyless 304", async () => {
   const first = await worker.fetch(request(), { FEED_ORIGIN: "https://feed.example" });
   const tag = first.headers.get("etag");
   assert.ok(tag);
-  assert.match(first.headers.get("cache-control"), /private/);
+  assert.match(first.headers.get("cache-control"), /public/);
+  assert.equal(first.headers.get("profile-update-interval"), "6");
 
   const conditional = new Request("https://worker.example/sub?format=mihomo", {
     headers: { "If-None-Match": tag },

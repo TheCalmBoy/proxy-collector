@@ -65,3 +65,25 @@ test("non-POST requests are rejected", async () => {
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("allow"), "POST");
 });
+
+test("half-hour scheduled beat is skipped to halve pipeline runs", async () => {
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(null, { status: 204 });
+  };
+  try {
+    await worker.scheduled(
+      { scheduledTime: Date.UTC(2026, 11, 18, 10, 30) },
+      { GITHUB_TOKEN: "test-token" },
+    );
+    assert.equal(calls, 0);
+    await worker.scheduled(
+      { scheduledTime: Date.UTC(2026, 11, 18, 11, 0) },
+      { GITHUB_TOKEN: "test-token" },
+    );
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
