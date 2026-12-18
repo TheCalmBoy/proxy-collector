@@ -183,9 +183,10 @@ class YouTubeMusicProbeTests(unittest.TestCase):
         self.assertEqual(verdict["status"], "unknown")
         self.assertEqual(verdict["rounds"], 0)
 
-    def test_enriched_configs_receive_both_signal_fields(self):
+    def test_enriched_configs_receive_ytmusic_signal_field(self):
         enriched = [
-            {"scheme": "vless", "server": "exit.example", "server_port": 443},
+            {"scheme": "vless", "server": "exit.example", "server_port": 443,
+             "muse": {"status": "accessible"}},
             {"scheme": "trojan", "server": "other.example", "server_port": 443},
         ]
         health = {
@@ -193,15 +194,13 @@ class YouTubeMusicProbeTests(unittest.TestCase):
                 "scheme": "VLESS", "server": "EXIT.EXAMPLE.", "server_port": "443",
                 "primary_country": "US",
                 "classification": {"country": "US", "countries": ["US"]},
-                "muse": {"status": "accessible", "rounds": 1, "http_status": 200,
-                         "final_host": "muse.ai", "final_path": "/"},
                 "ytmusic": {"status": "ok", "rounds": 1, "http_status": 200},
             }
         }
         _attach_probe_signals(enriched, health)
-        self.assertEqual(enriched[0]["muse"]["status"], "accessible")
+        self.assertNotIn("muse", enriched[0])
         self.assertEqual(enriched[0]["ytmusic"]["status"], "ok")
-        self.assertEqual(enriched[1]["muse"]["status"], "unknown")
+        self.assertNotIn("muse", enriched[1])
         self.assertEqual(enriched[1]["ytmusic"]["status"], "unknown")
 
 

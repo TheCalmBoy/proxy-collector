@@ -196,97 +196,13 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   saturated runner. Entries carry a 48h TTL so a reject ages out and gets
   re-tested. A missing or corrupt denylist is a no-op; it must never block
   a run. Matching is on (server, port), deduped across credentials.
-- Service-access verdicts (Muse, YT Music) are three-valued:
-  accessible, blocked, unknown. Unknown is never credited as accessible and
+- The YT Music service-access verdict is informational only and never
+  gates or ranks selection. Unknown is never credited as reachable and
   never rendered as blocked. Rate limits, server errors, transport
-  failures, and unrecognised pages are unknown. Blocked samples beat
-  accessible ones. The probe reads a bounded 64 KiB body prefix that stays
-  in memory and is never logged or published; only final host, path, and
-  status leave the function. A failed access check never drops a working
-  config. Old health rows without a muse field read as unknown.
-- Muse reachable is not Muse usable. The homepage and sign-in form load
-  from almost anywhere; the region block appears after sign-in as a
-  waitlist screen, so the first production cycle labelled exits in
-  unsupported countries accessible and reported zero blocked. The Muse
-  verdict therefore gates probe reachability on measured egress country:
-  accessible requires every observed country on the supported list
-  (launch list last verified 2026-12-17, India excluded until web
-  eligibility is confirmed; production reads the
-  `MUSE_SUPPORTED_COUNTRIES` Actions variable through the probe
-  workflow env, empty or invalid falls back to the built-in set, so
-  region expansion is a variable edit, not a code change), any unsupported
-  observed country is blocked with reason `region_unsupported`, and no
-  country evidence is unknown, never accessible. The gate re-applies to
-  carried rows and enriched configs so stale accessible verdicts cannot
-  persist, and it is idempotent. Waitlist wording in the body is a blocked
-  signature in its own right. Account-region and reputation checks after
-  sign-in remain unprobeable unauthenticated; the label claims reachable
-  plus region-eligible, nothing more.
-- Muse confidence is layered inference, never a probability. The binary
-  verdict stays reachable-plus-region-eligible; confidence adds geo-source
-  consensus (Cloudflare history against a batched ip-api lookup and ffraud
-  country evidence), reputation flags the egress Worker already returned
-  (ASN, timezone, risk, proxy/VPN/Tor, connection type), an
-  unauthenticated auth-path fetch, page fingerprint and embedded
-  country/locale tokens, and muse.ai timing. Geo disagreement lowers
-  confidence without flipping the region gate, which stays on measured
-  country evidence; an eligibility conflict between sources caps harder
-  than a same-eligibility disagreement. Missing signals earn partial
-  credit only, caps keep blocked and unknown verdicts low no matter how
-  clean the other signals look, and carried rows recompute or cap their
-  stored confidence when re-gating flips the verdict, so a stale high
-  score cannot outlive its evidence. The ip-api lookup is best-effort with
-  bounded batches and rate-limit backoff; its failure degrades to
-  single-source geo and must never fail the probe run. Best ordering
-  applies confidence only inside the existing Muse tiers, centred so
-  missing confidence is neutral. The auth fetch runs only after an
-  accessible muse.ai verdict, because for blocked and unknown verdicts
-  the verdict cap already binds below the auth cap, and it is cached per
-  egress IP within a cycle so configs sharing an exit fetch it once.
-  Skipped auth records reason `not_probed_muse_not_accessible`, earns
-  zero reachability points, and does not enter history auth counts, so
-  skipping it can never raise a non-accessible score.
-- The auth probe targets where web sign-in actually lives,
-  `auth.muse.ai`, recognised by sign-in markers on an auth host, not by
-  host alone. Production evidence 2026-12-17: the `auth.meta.com` root
-  answers unauthenticated GETs with a generic Meta 400 error page, so
-  718 of 718 accessible exits read auth unknown and every confidence
-  capped at 75; that error page is now recognised with reason
-  `auth_edge_error_page` so an override back to `auth.meta.com` still
-  discriminates a challenged exit from an answering auth edge. The
-  `auth.muse.ai` root itself answers 404 (production cycle
-  2026-12-17T15:46Z: 694 of 701 accessible exits, median confidence 73
-  with 284 exits pinned at the 75 ceiling) because the sign-in page
-  lives behind a JS handoff from muse.ai, not at the auth root. A 404
-  from an auth host is still the auth edge answering unchallenged, so
-  it reads reachable with reason `auth_edge_not_found`, earns 6 of the
-  8 auth reachability points a served sign-in page earns, and lifts
-  the 75 cap; challenge and block markers keep precedence over it. A
-  one-off GitHub Actions check from a clean runner exit the same day
-  confirmed the 404 is the auth root's normal answer, not exit
-  blocking, and found the discriminating endpoint: `muse.ai/login`
-  answers unauthenticated GETs with 401 JSON
-  `{"error":"Authentication required"}`, so the probe defaults there
-  and that response reads reachable with reason `auth_required` at
-  full credit. Embedded
-  country/locale tokens are variant-detection evidence only and never
-  cap confidence: the same cycle showed them constant `US`/`en-US` on
-  all rows, a page default that penalised every non-US exit through
-  meaningless disagreement caps. Zero or negative timing samples are
-  missing data, never 0ms, in medians and the performance component.
-- Longitudinal history is aggregates with decay, never a second health
-  index. `egress-history.json` carries per-exit and per-ASN verdict and
-  auth counts decayed 0.97 per 30-minute cycle, a confidence EMA fed by
-  the pre-adjustment score so history cannot reinforce itself, and
-  country/IP churn counts with the last IP stored only as a sha256
-  prefix. Entries unseen for 30 days are pruned and the document is
-  size-capped by recency. Only freshly measured rows update it; carried
-  stale rows recompute confidence from their stored history summary, so
-  re-gating stays idempotent. The adjustment is clamped to -10..+5,
-  applied before the verdict caps, and a brand-new exit is neutral even
-  on a known ASN, because absence of evidence must not read as quality.
-  A missing or corrupt history file is a no-op, like the previous health
-  index and the denylist.
+  failures, and unrecognised pages are unknown. The probe reads a bounded
+  64 KiB body prefix that stays in memory and is never logged or
+  published; only final host, path, and status leave the function. A
+  failed access check never drops a working config.
 - Ranking reads typical rounds, not best ones: median fraud, median speed,
   median and p95 latency. Nearest-rank p95 keeps the value an actually
   observed sample. No samples means no claim, never a fabricated zero.
@@ -341,11 +257,7 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
 - Automatic groups are `Best`, `Fast`, and `Clean`, ten exits each,
   url-test in Mihomo and sing-box, extra leastPing balancers in xray;
   `Best` stays the default route target and a group with fewer than two
-  members is omitted. Muse verdicts no longer gate or rank any group:
-  the unauthenticated probe cannot observe the post-sign-in region
-  check, so its verdict was near-constant across exits and carried no
-  selection signal. The verdict and confidence stay in health data,
-  config names, and the dashboard as information only.
+  members is omitted.
 - Group scores blend three 0..1 components. Speed is log-scaled
   (`log10(speed/0.5) / log10(200/0.5)`, clamped) so top-tier speeds
   keep differentiating past the 50 MB/s cap `qualityScore` uses.

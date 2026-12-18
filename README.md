@@ -66,7 +66,7 @@ That same variable enables the post-deploy version check.
 
 | File | Contents |
 |---|---|
-| `index.html` | static dashboard with pool size, protocol mix, country labels, health freshness, and per-exit Muse verdict, confidence, auth, geo consensus, and reason with status filter and confidence sort |
+| `index.html` | static dashboard with pool size, protocol mix, country labels, and health freshness |
 | `all.txt` | every verified proxy URI, annotated |
 | `countries/<CC>.txt` | the same, split by endpoint country |
 | `all.base64.txt`, `countries/<CC>.base64.txt` | whole-file base64 mirrors of the corresponding plain-text feeds |
@@ -74,7 +74,6 @@ That same variable enables the post-deploy version check.
 | `enriched-configs.json` | configs with their probe and country metadata |
 | `egress-health.json` | measured egress health per exit, refreshed by `probe-egress` |
 | `rejected-endpoints.json` | what the probes rejected, and why |
-| `egress-history.json` | decayed per-exit and per-ASN probe history across cycles |
 
 The optional `YT Music reachable` subscription label means the runner reached
 the unauthenticated `music.youtube.com` app shell through that exit. It does
@@ -108,83 +107,6 @@ response is marked private because entrypoint links can contain credentials.
 Other headers report pipeline state: `x-health-index` (`fresh` / `aged`),
 `x-health-join`, `x-health-age`, and `x-ech-mode`.
 
-The `Muse ✓` label means two things together: an unauthenticated request
-to muse.ai from the pipeline runner, through that exit, landed on a
-muse.ai page carrying the Muse app/landing signature, and every country
-the exit was measured in is on the Muse supported-country list. Landing
-reachability alone is not enough, because the muse.ai homepage and sign-in
-form load from almost anywhere; the region block appears only after
-sign-in, as a waitlist screen saying Muse isn't available in your country
-or region yet. An exit that reaches muse.ai from an unsupported country is
-therefore `Muse ✗` with reason `region_unsupported` in the health data, as
-is an exit Muse explicitly refused: a 401/403, a challenge page, a
-waitlist page, or an unavailable-region page. No label means the probe was
-inconclusive, including a reachable exit with no measured country
-evidence. Even `Muse ✓` does not prove Muse will work with a subscriber's
-account, client session, or network; account-region and IP-reputation
-checks after sign-in cannot be probed unauthenticated. HTTP 429 is treated
-as rate-limited and unknown because probe volume or shared exits can cause
-it; transport failures, server errors, and unrecognised pages are also
-unknown rather than evidence of an IP block. Set `MUSE_PROBE_URL` to
-override the probe URL; the default is `https://muse.ai/`.
-
-The supported-country list is the launch list as of 2026-12-17: US, CA,
-MX, BR, GB, the 27 EU member states, CH, NO, IS, LI, JP, KR, TW, HK, SG,
-AU, NZ, AE, SA, QA, KW, OM, and BH. India is excluded by default because
-its launch was iPhone/WhatsApp-first and web eligibility is unconfirmed.
-Set `MUSE_SUPPORTED_COUNTRIES` to a comma-separated list of ISO country
-codes to replace the default set; an empty or invalid value falls back to
-the default. In production the probe workflow reads it from the
-`MUSE_SUPPORTED_COUNTRIES` GitHub Actions variable, so when Muse expands
-to new regions the list updates without a code change: set the repository
-variable (Settings → Secrets and variables → Actions → Variables) to the
-full comma-separated supported set, including the new codes, and the next
-probe cycle applies it; clearing the variable restores the built-in
-default. The built-in list was last verified against the launch list on
-2026-12-17, with India excluded until muse.ai web eligibility there is
-confirmed; adding `IN` to the variable is the switch if that changes.
-The Muse verdict is information only: it no longer gates or ranks the
-automatic groups, because an unauthenticated probe cannot observe the
-post-sign-in region check and the verdict was near-constant across
-exits.
-
-Beside the verdict, health and enriched rows carry `muse.confidence`, an
-integer 0-100 layered confidence score with a component breakdown in
-`muse.signals`. It is an explainable inference score, not a probability and
-not signed-in proof: account-region and reputation checks after sign-in
-remain unobservable unauthenticated. Components sum to 100 before caps:
-eligibility/geo 35 (reachable plus supported-country evidence, with full
-marks only when Cloudflare, ip-api, and ffraud country evidence agree),
-reputation 30 (median fraud, residential versus datacenter, proxy/VPN/Tor
-flag fractions, risk), reachability 20 (muse.ai page plus an
-unauthenticated `muse.ai/login` fetch, whose 401
-`Authentication required` JSON proves the auth service answers that
-exit unchallenged, run only when the muse.ai verdict is accessible and
-cached per egress IP within a cycle, so configs sharing an exit fetch
-it once; set `MUSE_AUTH_PROBE_URL` to override — a served sign-in page,
-the generic 400 error page the `auth.meta.com` root serves, and the 404
-the `auth.muse.ai` root serves are also recognised, each with its own
-reason, the 404 earning slightly less), and performance/stability 15
-(muse.ai time-to-first-byte, median latency, stable
-single-country/IP/ASN evidence; zero or negative timing samples read as
-missing, never as instant). Caps then apply:
-region-unsupported and waitlist verdicts score at most 5, other blocked
-verdicts at most 20, unknown verdicts at most 40, a challenged or blocked
-auth path at most 45, and geo-source disagreement at most 60 (50 when
-sources disagree about eligibility itself). Embedded page country/locale
-tokens are published for variant detection only and never cap the score:
-production showed them constant `US`/`en-US` on every exit, a page
-default rather than exit geography. Missing signals earn only partial component credit,
-so absent data can never produce a top score; old health rows without
-confidence read `null` and rank neutrally. The second geo source is a
-batched ip-api lookup of measured egress IPs (`IP_API_URL` overrides the
-endpoint, `MUSE_GEO_LOOKUP=off` disables it); lookup failure degrades to
-single-source geo and never fails the probe. Signals also record the auth
-result, a sha256 fingerprint prefix and byte count of the bounded muse.ai
-body (never the body itself), any embedded country/locale tokens, ASN and
-timezone evidence, and median muse.ai timings, so page variants and
-signal drift are detectable across cycles.
-
 **Automatic groups.** Mihomo and sing-box profiles carry three
 url-test groups of ten exits each (xray gets equivalent extra
 balancers), listed in the root `Proxy` selector before the country
@@ -209,20 +131,6 @@ IR, KP, MM, RU, SY, TM, VE, including cross-border exits observed
 there) never enter these groups; they stay in their own country
 groups. Country groups themselves order exits by the quality score
 below, capped at 60 per country.
-
-Confidence also carries a bounded longitudinal adjustment from
-`egress-history.json`, the decayed per-exit and per-ASN record the probe
-publishes each cycle and reads back on the next. Verdict and auth counts
-decay by 0.97 per 30-minute cycle, entries unseen for 30 days are pruned,
-and only aggregates are stored (the last egress IP is a sha256 prefix,
-never the address). The adjustment is clamped to -10..+5 and applied
-before the caps above, so history can never lift a blocked or unknown
-verdict past its cap: a long accessible streak with a clean auth path
-earns up to +5, a long blocked streak with challenged auth loses up to
-10, ASN history counts for less than the exit's own record, and a
-brand-new exit is exactly neutral. The summary behind the number is
-published in `muse.signals.history`. A missing or corrupt history file
-degrades to no history and never fails the probe.
 
 Ranking reads typical rounds, not best ones. The probe publishes
 `median_fraud_score` and `median_speed_mb_s` beside the legacy minimum and

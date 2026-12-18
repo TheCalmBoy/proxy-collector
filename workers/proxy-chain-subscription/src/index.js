@@ -180,8 +180,6 @@ function friendlyExitName(country, index, proxy, healthById, entrypointNumber = 
     const fraud = fraudScoreOf(classification);
     const riskFromScore = fraud !== null ? fraud < 20 ? "low" : fraud < 50 ? "medium" : fraud < 80 ? "high" : "critical" : "";
     const risk = { low: "Low", medium: "Med", high: "High", critical: "Crit" }[riskValue || riskFromScore] || "Unrated";
-    const muse = health.muse && typeof health.muse === "object" ? health.muse : null;
-    const museTag = muse?.status === "accessible" ? "Muse ✓" : muse?.status === "blocked" ? "Muse ✗" : "";
     const ytmusic = health.ytmusic && typeof health.ytmusic === "object" ? health.ytmusic : null;
     const ytmusicTag = ytmusic?.status === "blocked_region"
       ? "YT Music region unavailable"
@@ -196,8 +194,6 @@ function friendlyExitName(country, index, proxy, healthById, entrypointNumber = 
     const tags = [`${risk}${kind ? " " + kind : ""}`];
     if (health.stale === true)
       tags.push("Stale health");
-    if (museTag)
-      tags.push(museTag);
     if (ytmusicTag)
       tags.push(ytmusicTag);
     const stability = health.stability || (String(classification.type || "").startsWith("dynamic") ? "Changed" : null);
