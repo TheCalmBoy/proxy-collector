@@ -30,4 +30,35 @@ const entries = [{
     tls: true,
   },
 }];
-process.stdout.write(mihomo(entries, countries, {}, null));
+const cleanHealth = {};
+const cleanSpeed = {};
+for (let i = 0; i < 500; i += 1) {
+  const server = `198.51.${Math.floor(i / 250)}.${(i % 250) + 1}`;
+  const name = `clean-exit-${i + 1}`;
+  countries[0].variants.push({
+    proxy: {
+      type: "vless",
+      name,
+      server,
+      port: 443,
+      uuid: "11111111-2222-3333-4444-555555555555",
+      tls: { enabled: true, servername: "example.com" },
+    },
+    name,
+    dialerProxy: "Entry-1",
+  });
+  cleanHealth[`clean-${i}`] = {
+    server,
+    server_port: 443,
+    primary_country: "US",
+    classification: {
+      median_fraud_score: 5,
+      connection_type: "residential",
+      country: "US",
+      countries: ["US"],
+      asns: [64500 + (i % 20)],
+    },
+  };
+  cleanSpeed[`${server}:443`] = 20;
+}
+process.stdout.write(mihomo(entries, countries, cleanHealth, cleanSpeed));

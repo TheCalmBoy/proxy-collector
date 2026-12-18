@@ -108,29 +108,34 @@ Other headers report pipeline state: `x-health-index` (`fresh` / `aged`),
 `x-health-join`, `x-health-age`, and `x-ech-mode`.
 
 **Automatic groups.** Mihomo and sing-box profiles carry three
-url-test groups of ten exits each (xray gets equivalent extra
-balancers), listed in the root `Proxy` selector before the country
-groups; `Best` is the default route target and a group with fewer
-than two members is omitted. `Fast` ranks mostly by log-scaled
-measured speed (0.80 speed / 0.12 IP cleanliness / 0.08 latency), so
-top-tier speeds win and cleanliness only rewards. `Clean` ranks
-mostly by IP cleanliness (0.80 cleanliness / 0.12 speed / 0.08
-latency; cleanliness is inverted median fraud with residential,
-proxy/VPN/Tor-flag, and stability adjustments) and requires a known
-fraud score plus at least 2 MB/s so it stays usable. `Best` is the
-balanced mix (0.45 cleanliness / 0.40 speed / 0.15 latency) with a
-5 MB/s floor, so it is not speed-led and a pristine but slow exit
-cannot win it. Each group prefers diversity: at most 3 of its 10
-exits share one ASN and at most 5 share one measured country, so one
-provider's bad hour cannot empty the group. The caps are a
-preference, not a gate; when too few candidates survive them,
-remaining slots fill with the best remaining exits regardless of
-caps. Exits with no measured ASN are uncapped on that axis. Exits
-measured in sanctioned or heavily censored countries (BY, CN, CU,
-IR, KP, MM, RU, SY, TM, VE, including cross-border exits observed
-there) never enter these groups; they stay in their own country
-groups. Country groups themselves order exits by the quality score
-below, capped at 60 per country.
+url-test groups (xray gets equivalent extra balancers), listed in
+the root `Proxy` selector before the country groups; `Best` is the
+default route target and a group with fewer than two members is
+omitted. `Best` and `Fast` hold ten exits each. `Fast` ranks mostly
+by log-scaled measured speed (0.80 speed / 0.12 IP cleanliness /
+0.08 latency), so top-tier speeds win and cleanliness only rewards.
+`Best` is the balanced mix (0.45 cleanliness / 0.40 speed / 0.15
+latency) with a 5 MB/s floor, so it is not speed-led and a pristine
+but slow exit cannot win it. `Clean` is unlimited: it holds every
+exit with a residential connection type, a known median fraud score
+of at most 30, and at least 2 MB/s measured speed so it stays
+usable, ranked mostly by IP cleanliness (0.80 cleanliness / 0.12
+speed / 0.08 latency; cleanliness is inverted median fraud with
+residential, proxy/VPN/Tor-flag, and stability adjustments).
+Datacenter, unknown-kind, unrated, and higher-fraud exits never
+enter `Clean`, however fast. `Best` and `Fast` prefer diversity: at
+most 3 of their 10 exits share one ASN and at most 5 share one
+measured country, so one provider's bad hour cannot empty the
+group. The caps are a preference, not a gate; when too few
+candidates survive them, remaining slots fill with the best
+remaining exits regardless of caps. Exits with no measured ASN are
+uncapped on that axis, and `Clean` has no diversity caps at all.
+Exits measured in sanctioned or heavily censored countries (AE,
+AZ, BH, BY, CN, CU, EG, ET, IR, KP, KZ, MM, NI, PK, QA, RU, RW,
+SA, SD, SY, TH, TJ, TM, TR, UZ, VE, VN, including cross-border
+exits observed there) never enter these groups; they stay in their
+own country groups. Country groups themselves order exits by the
+quality score below, capped at 60 per country.
 
 Ranking reads typical rounds, not best ones. The probe publishes
 `median_fraud_score` and `median_speed_mb_s` beside the legacy minimum and

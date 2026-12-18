@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { friendlyExitName, groupVariants, mihomo, qualityScore, singbox, topQualityVariants } from "../src/index.js";
+import { friendlyExitName, groupVariants, isRestrictedExit, mihomo, qualityScore, singbox, topQualityVariants } from "../src/index.js";
 
 const proxy = { type: "vless", name: "US-RES-X-ABCDEF12", server: "1.1.1.1", port: 443 };
 const baseHealth = {
@@ -70,16 +70,63 @@ test("Fast prefers top speed despite a dirtier IP, cleanliness still breaks ties
     ["fast-cleaner", "fast-dirty", "slow-clean"]);
 });
 
-test("Clean prefers the cleanest IP despite slower speed, above its floor", () => {
+test("Clean holds every low-fraud residential exit, ranked cleanest first", () => {
   const { countries, healthById, speedByEndpoint } = bestFixture([
     { name: "fast-dirty", speed: 150, fraud: 80 },
     { name: "slow-clean", speed: 3, fraud: 0 },
     { name: "glacial-clean", speed: 1, fraud: 0 },
     { name: "unrated-fast", speed: 100, fraud: null },
+    { name: "datacenter-clean", speed: 100, fraud: 0, connection: "datacenter" },
+    { name: "fraud-at-cap", speed: 10, fraud: 30 },
+    { name: "fraud-over-cap", speed: 10, fraud: 31 },
+    { name: "unknown-kind", speed: 10, fraud: 0, connection: "" },
   ]);
   const groups = groupVariants(countries, healthById, speedByEndpoint);
   assert.deepEqual(groups.clean.map((item) => item.name),
-    ["slow-clean", "fast-dirty"]);
+    ["slow-clean", "fraud-at-cap"]);
+});
+
+test("Clean is unlimited and ignores the Best diversity caps", () => {
+  const specs = [];
+  for (let i = 0; i < 25; i += 1)
+    specs.push({ name: `clean-${i}`, speed: 50 - i, fraud: 5, asn: 64500, country: "US" });
+  const { countries, healthById, speedByEndpoint } = bestFixture(specs);
+  const groups = groupVariants(countries, healthById, speedByEndpoint);
+  assert.equal(groups.clean.length, 25);
+  assert.deepEqual(groups.clean.map((item) => item.name),
+    specs.map((spec) => spec.name));
+  assert.equal(groups.best.length, 10);
+  assert.equal(groups.fast.length, 10);
+});
+
+test("Restricted set covers sanctioned and heavily censored countries", () => {
+  const restricted = [
+    "AE", "AZ", "BH", "BY", "CN", "CU", "EG", "ET", "IR", "KP", "KZ", "MM",
+    "NI", "PK", "QA", "RU", "RW", "SA", "SD", "SY", "TH", "TJ", "TM", "TR",
+    "UZ", "VE", "VN",
+  ];
+  for (const code of restricted)
+    assert.ok(isRestrictedExit({ primary_country: code }, null), code);
+  for (const code of ["US", "DE", "ID", "MY", "DZ", "KW", "OM", "IN", "SG"])
+    assert.ok(!isRestrictedExit({ primary_country: code }, null), code);
+  assert.ok(isRestrictedExit(
+    { primary_country: "DE", classification: { countries: ["DE", "VN"] } },
+    null));
+});
+
+test("Vietnam exit stays in its country group but out of automatic groups", () => {
+  const { countries, healthById, speedByEndpoint } = bestFixture([
+    { name: "vn-clean", speed: 50, fraud: 0, country: "VN" },
+    { name: "vn-clean-2", speed: 40, fraud: 0, country: "VN" },
+  ]);
+  countries[0].code = "VN";
+  const groups = groupVariants(countries, healthById, speedByEndpoint);
+  assert.deepEqual(groups.clean, []);
+  assert.deepEqual(groups.best, []);
+  assert.deepEqual(groups.fast, []);
+  const yaml = mihomo([], countries, healthById, speedByEndpoint);
+  assert.match(yaml, /vn-clean/);
+  assert.doesNotMatch(yaml, /- name: "Clean"/);
 });
 
 test("Best balances cleanliness and speed and excludes below-floor speed", () => {
@@ -138,9 +185,9 @@ test("Mihomo and sing-box render Best, Fast, and Clean groups", () => {
 test("Best caps one ASN at three exits when alternatives exist", () => {
   const specs = [];
   for (let i = 0; i < 6; i += 1)
-    specs.push({ name: `same-asn-${i}`, status: "accessible", speed: 50 - i, asn: 64500, country: ["US", "DE", "FR", "NL", "GB", "CA"][i] });
+    specs.push({ name: `same-asn-${i}`, speed: 50 - i, asn: 64500, country: ["US", "DE", "FR", "NL", "GB", "CA"][i] });
   for (let i = 0; i < 8; i += 1)
-    specs.push({ name: `other-${i}`, status: "accessible", speed: 20 - i, asn: 64600 + i, country: ["JP", "AU", "CH", "SE", "ES", "IT", "NO", "DK"][i] });
+    specs.push({ name: `other-${i}`, speed: 20 - i, asn: 64600 + i, country: ["JP", "AU", "CH", "SE", "ES", "IT", "NO", "DK"][i] });
   const { countries, healthById, speedByEndpoint } = bestFixture(specs);
   const names = topQualityVariants(countries, healthById, speedByEndpoint)
     .map((item) => item.name);
@@ -152,9 +199,9 @@ test("Best caps one ASN at three exits when alternatives exist", () => {
 test("Best caps one country at five exits when alternatives exist", () => {
   const specs = [];
   for (let i = 0; i < 8; i += 1)
-    specs.push({ name: `us-${i}`, status: "accessible", speed: 50 - i, asn: 64500 + i, country: "US" });
+    specs.push({ name: `us-${i}`, speed: 50 - i, asn: 64500 + i, country: "US" });
   for (let i = 0; i < 5; i += 1)
-    specs.push({ name: `de-${i}`, status: "accessible", speed: 20 - i, asn: 64700 + i, country: "DE" });
+    specs.push({ name: `de-${i}`, speed: 20 - i, asn: 64700 + i, country: "DE" });
   const { countries, healthById, speedByEndpoint } = bestFixture(specs);
   const names = topQualityVariants(countries, healthById, speedByEndpoint)
     .map((item) => item.name);
@@ -166,7 +213,7 @@ test("Best caps one country at five exits when alternatives exist", () => {
 test("Best fills remaining slots past the caps when candidates run out", () => {
   const specs = [];
   for (let i = 0; i < 12; i += 1)
-    specs.push({ name: `only-${i}`, status: "accessible", speed: 50 - i, asn: 64500, country: "US" });
+    specs.push({ name: `only-${i}`, speed: 50 - i, asn: 64500, country: "US" });
   const { countries, healthById, speedByEndpoint } = bestFixture(specs);
   const names = topQualityVariants(countries, healthById, speedByEndpoint)
     .map((item) => item.name);
@@ -176,11 +223,26 @@ test("Best fills remaining slots past the caps when candidates run out", () => {
 test("Missing ASN is uncapped in Best diversity selection", () => {
   const specs = [];
   for (let i = 0; i < 10; i += 1)
-    specs.push({ name: `no-asn-${i}`, status: "accessible", speed: 30 - i, country: ["US", "DE", "FR", "NL", "GB", "CA", "JP", "AU", "CH", "SE"][i] });
-  specs.push({ name: "unknown-fast", status: "unknown", speed: 5, asn: 64999, country: "IT" });
+    specs.push({ name: `no-asn-${i}`, speed: 30 - i, country: ["US", "DE", "FR", "NL", "GB", "CA", "JP", "AU", "CH", "SE"][i] });
+  specs.push({ name: "unknown-fast", speed: 5, asn: 64999, country: "IT" });
   const { countries, healthById, speedByEndpoint } = bestFixture(specs);
   const names = topQualityVariants(countries, healthById, speedByEndpoint)
     .map((item) => item.name);
   assert.equal(names.length, 10);
   assert.ok(!names.includes("unknown-fast"));
+});
+
+test("Clean renders several hundred members in Mihomo and sing-box", () => {
+  const specs = [];
+  for (let i = 0; i < 500; i += 1)
+    specs.push({ name: `bulk-${i}`, speed: 20, fraud: 5, asn: 64500 + (i % 20), country: "US" });
+  const { countries, healthById, speedByEndpoint } = bestFixture(specs);
+  const groups = groupVariants(countries, healthById, speedByEndpoint);
+  assert.equal(groups.clean.length, 500);
+  const yaml = mihomo([], countries, healthById, speedByEndpoint);
+  const cleanBlock = yaml.split('- name: "Clean"')[1].split("rules:")[0];
+  assert.equal(cleanBlock.match(/- "bulk-/g).length, 500);
+  const config = JSON.parse(singbox([], countries, healthById, speedByEndpoint));
+  const clean = config.outbounds.find((outbound) => outbound.tag === "Clean");
+  assert.equal(clean.outbounds.length, 500);
 });

@@ -254,10 +254,16 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   it is ignored and the feed serves unfiltered. Equal scores keep feed
   order. Missing ASN evidence is uncapped rather than bucketed together,
   or old health rows would crowd each other out for lacking a field.
-- Automatic groups are `Best`, `Fast`, and `Clean`, ten exits each,
-  url-test in Mihomo and sing-box, extra leastPing balancers in xray;
-  `Best` stays the default route target and a group with fewer than two
-  members is omitted.
+- Automatic groups are `Best`, `Fast`, and `Clean`, url-test in
+  Mihomo and sing-box, extra leastPing balancers in xray; `Best`
+  stays the default route target and a group with fewer than two
+  members is omitted. `Best` and `Fast` hold ten exits each;
+  `Clean` is unlimited, holding every exit that meets its
+  eligibility bar, so a large Clean group in a rendered profile is
+  expected behaviour, not a cap regression. Mihomo and sing-box
+  url-test groups and the xray leastPing balancer all accept the
+  full member list; the render smoke validates a several-hundred-
+  member Clean group with `mihomo -t`.
 - Group scores blend three 0..1 components. Speed is log-scaled
   (`log10(speed/0.5) / log10(200/0.5)`, clamped) so top-tier speeds
   keep differentiating past the 50 MB/s cap `qualityScore` uses.
@@ -271,25 +277,52 @@ the README; the hard rules are in AGENTS.md. This file holds the rest.
   cleanliness / 0.12 speed / 0.08 latency; `Best` 0.45 cleanliness /
   0.40 speed / 0.15 latency, deliberately not speed-led. Floors are
   hard: `Best` requires at least 5 MB/s so a pristine but slow exit
-  cannot win it, `Clean` requires a known fraud score and at least
-  2 MB/s so it stays usable, `Fast` requires only a measured speed.
-  All three require fresh health (the `qualityScore >= 0` gate).
+  cannot win it, `Fast` requires only a measured speed, and
+  `Clean` eligibility is a hard bar, not a ranking: residential
+  connection type, a known median fraud score of at most 30, and
+  at least 2 MB/s so it stays usable. Datacenter, unknown-kind,
+  unrated, and higher-fraud exits are out however fast, and every
+  exit over the bar is in, ranked by the Clean score. The fraud
+  cap matches the probe's dynamic-exit fraud ceiling; measured
+  residential fraud in the published pool is bimodal (at most ~10
+  or over 40), so the exact cap inside that gap rarely binds. All
+  three groups require fresh health (the `qualityScore >= 0`
+  gate).
 - Exits measured in sanctioned or heavily censored countries never
-  enter `Best`, `Fast`, or `Clean`, however fast or clean: the
-  restricted set is BY, CN, CU, IR, KP, MM, RU, SY, TM, VE, judged
-  on measured egress country evidence (primary country,
-  classification country, and every observed rotation country, so a
-  cross-border exit touching a restricted country is excluded). They
-  remain in their own country groups for anyone who wants them;
-  there is no separate restricted group. The list is a judgement
-  call about where an exit is unlikely to be freely usable, not a
-  legal determination; edit `RESTRICTED_COUNTRIES` in the Worker to
-  change it.
-- Diversity caps (3 per ASN, 5 per measured country) apply to each
-  automatic group as a preference, never a gate: selection keeps a
-  wider candidate pool than the 10 slots, picks in rank order under
-  the caps, then fills any shortfall with the best remaining
-  candidates regardless of caps.
+  enter `Best`, `Fast`, or `Clean`, however fast or clean: an exit
+  inside a national filtering regime inherits that filtering, so
+  it is not a freely usable exit. The restricted set is AE, AZ,
+  BH, BY, CN, CU, EG, ET, IR, KP, KZ, MM, NI, PK, QA, RU, RW, SA,
+  SD, SY, TH, TJ, TM, TR, UZ, VE, VN, judged on measured egress
+  country evidence (primary country, classification country, and
+  every observed rotation country, so a cross-border exit touching
+  a restricted country is excluded). The basis, checked
+  2026-12-18: every country Freedom House's Freedom on the Net
+  2025 (the last full 72-country edition) rated Not Free, meaning
+  a score under 40 (TH 39 down to CN and MM 9, including VN 22,
+  which prompted the expansion after a Vietnam exit reached
+  Clean), plus heavily censored countries that edition does not
+  assess: KP, SY, and TM (closed or near-closed networks, already
+  in the earlier sanctioned set), QA (state-directed ISP filtering
+  of political, morality, circumvention, and consumer VoIP
+  traffic, comparable to assessed AE, BH, and SA), and TJ
+  (routine blocking of news and social platforms and repeated
+  shutdowns). Partly Free countries with targeted blocking (for
+  example ID, MY, DZ, IN, SG) stay eligible: the bar is a national
+  filtering regime, not any content restriction. They remain in
+  their own country groups for anyone who wants them; there is no
+  separate restricted group. The list is a judgement call about
+  where an exit is unlikely to be freely usable, not a legal
+  determination; edit `RESTRICTED_COUNTRIES` in the Worker to
+  change it, and revisit it when a new full Freedom on the Net
+  edition lands.
+- Diversity caps (3 per ASN, 5 per measured country) apply to
+  `Best` and `Fast` as a preference, never a gate: selection keeps
+  a wider candidate pool than the 10 slots, picks in rank order
+  under the caps, then fills any shortfall with the best remaining
+  candidates regardless of caps. `Clean` has no diversity caps and
+  no candidate-pool slice; capping it would contradict holding
+  every eligible exit.
 - Country groups order exits by `qualityScore` descending (capped
   Stage 3 speed, residential bonus, median fraud, latency, stability
   penalties) and cap at 60; the rainbow cross-border group is
