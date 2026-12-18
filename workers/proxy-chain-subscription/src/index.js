@@ -1054,13 +1054,18 @@ var GROUP_WEIGHTS = {
 };
 var BEST_MIN_SPEED_MB_S = 5;
 var CLEAN_MIN_SPEED_MB_S = 2;
+var CLEAN_MAX_FRAUD_SCORE = 30;
 function groupScore(group, health, stage3Speed) {
   const weights = GROUP_WEIGHTS[group];
   return weights.speed * speedComponent(stage3Speed)
     + weights.cleanliness * cleanlinessComponent(health)
     + weights.latency * latencyComponent(health);
 }
-var RESTRICTED_COUNTRIES = new Set(["BY", "CN", "CU", "IR", "KP", "MM", "RU", "SY", "TM", "VE"]);
+var RESTRICTED_COUNTRIES = new Set([
+  "AE", "AZ", "BH", "BY", "CN", "CU", "EG", "ET", "IR", "KP", "KZ", "MM",
+  "NI", "PK", "QA", "RU", "RW", "SA", "SD", "SY", "TH", "TJ", "TM", "TR",
+  "UZ", "VE", "VN"
+]);
 function observedCountriesOf(health, country) {
   const classification = health?.classification || {};
   const values = [health?.primary_country, classification.country,
@@ -1179,22 +1184,31 @@ function expandCandidates(scored, entries, limit) {
   }
   return top;
 }
+function isResidentialExit(health) {
+  const type = String(health?.classification?.connection_type
+    ?? health?.connection_type ?? "").toLowerCase();
+  return /resi/.test(type);
+}
+function isCleanExit(candidate) {
+  const fraud = fraudScoreOf(candidate.health?.classification);
+  return candidate.speed >= CLEAN_MIN_SPEED_MB_S
+    && fraud !== null && fraud <= CLEAN_MAX_FRAUD_SCORE
+    && isResidentialExit(candidate.health);
+}
 function groupVariants(countries, healthById, speedByEndpoint = null, entries = []) {
   const candidates = collectCandidates(countries, healthById, speedByEndpoint);
   const eligible = candidates.filter((candidate) => candidate.quality >= 0 && !candidate.restricted);
-  const pick = (group, accept) => {
-    const scored = eligible
-      .filter(accept)
-      .map((candidate) => ({ ...candidate, score: groupScore(group, candidate.health, candidate.speed) }))
-      .sort((left, right) => right.score - left.score)
-      .slice(0, BEST_CANDIDATE_POOL);
-    return expandCandidates(selectDiverse(scored), entries, TOP_N);
-  };
+  const scored = (group, accept) => eligible
+    .filter(accept)
+    .map((candidate) => ({ ...candidate, score: groupScore(group, candidate.health, candidate.speed) }))
+    .sort((left, right) => right.score - left.score);
+  const pick = (group, accept) => expandCandidates(
+    selectDiverse(scored(group, accept).slice(0, BEST_CANDIDATE_POOL)),
+    entries, TOP_N);
   return {
     best: pick("best", (candidate) => candidate.speed >= BEST_MIN_SPEED_MB_S),
     fast: pick("fast", () => true),
-    clean: pick("clean", (candidate) => candidate.speed >= CLEAN_MIN_SPEED_MB_S
-      && fraudScoreOf(candidate.health?.classification) !== null)
+    clean: expandCandidates(scored("clean", isCleanExit), entries, Infinity)
   };
 }
 function topQualityVariants(countries, healthById, speedByEndpoint = null, entries = []) {
