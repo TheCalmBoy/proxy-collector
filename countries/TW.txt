@@ -1,0 +1,1 @@
+anytls://0324fbc29561@a54ge.df6h451rh.xin:443?security=tls&type=tcp&packetEncoding=none&allowInsecure=1&sni=docs.microsoft.com&insecure=1&udp=1&username=0324fbc29561#TW-RES-AS3462-7C7AB0F3C6E1
