@@ -1,0 +1,1 @@
+vless://d50a4001-5263-4e79-be17-9a8e39aa2bcc@23.27.98.35:443?flow=xtls-rprx-vision&fp=chrome&security=tls&sni=ins.burmy.xyz&type=tcp#ID-DC-AS149440-D6558E86960C

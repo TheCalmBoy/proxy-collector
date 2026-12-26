@@ -1,0 +1,2 @@
+vless://22ddd10f-c3c9-5f31-a315-1b8928b4a38c@77.83.247.149:443?flow=xtls-rprx-vision&type=tcp&headerType=none&security=reality&fp=chrome&sni=www.cloudflare.com&pbk=RBmcBDC4gj5zS6ow-9FruHxjNWY1oGDymnROUusT_AA&sid=1b430b2d#FI-DC-AS51765-180C9F1CC420
+vless://27fb8d25-a21d-4e15-98b9-63d2ca718255@65.109.185.243:443?security=reality&type=tcp&sni=yahoo.com&fp=firefox&sid=fba8&pbk=s_L52Wkdpv-5Tig23qCF0_BMrpE5BGUA2k4MKljfBg8&encryption=none#FI-DC-AS24940-6E5A58B96546
