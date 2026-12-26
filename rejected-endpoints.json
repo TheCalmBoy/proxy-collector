@@ -1,0 +1,4597 @@
+{
+  "generated_at": "2026-12-26T15:27:10.993663+00:00",
+  "endpoints": [
+    {
+      "server": "104.247.222.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.720715+00:00"
+    },
+    {
+      "server": "104.247.222.33",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.713074+00:00"
+    },
+    {
+      "server": "104.247.222.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.713102+00:00"
+    },
+    {
+      "server": "108.129.117.112",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.719165+00:00"
+    },
+    {
+      "server": "108.130.109.144",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.857820+00:00"
+    },
+    {
+      "server": "108.130.99.113",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.747400+00:00"
+    },
+    {
+      "server": "13.38.103.224",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.685471+00:00"
+    },
+    {
+      "server": "13.38.12.96",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.720309+00:00"
+    },
+    {
+      "server": "136.176.124.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.788905+00:00"
+    },
+    {
+      "server": "147.136.86.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.724928+00:00"
+    },
+    {
+      "server": "147.136.86.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.854666+00:00"
+    },
+    {
+      "server": "147.90.31.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.677891+00:00"
+    },
+    {
+      "server": "147.90.31.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.669720+00:00"
+    },
+    {
+      "server": "147.90.31.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.846903+00:00"
+    },
+    {
+      "server": "147.90.31.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.842078+00:00"
+    },
+    {
+      "server": "151.241.36.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.731709+00:00"
+    },
+    {
+      "server": "151.241.36.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.814527+00:00"
+    },
+    {
+      "server": "151.241.36.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.725192+00:00"
+    },
+    {
+      "server": "151.241.36.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.759342+00:00"
+    },
+    {
+      "server": "151.242.20.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.853619+00:00"
+    },
+    {
+      "server": "151.242.20.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.739129+00:00"
+    },
+    {
+      "server": "151.242.31.108",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.714118+00:00"
+    },
+    {
+      "server": "151.242.31.115",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.637427+00:00"
+    },
+    {
+      "server": "151.242.31.117",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.712423+00:00"
+    },
+    {
+      "server": "151.242.31.126",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.684476+00:00"
+    },
+    {
+      "server": "151.242.31.132",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.796750+00:00"
+    },
+    {
+      "server": "151.242.31.134",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.689078+00:00"
+    },
+    {
+      "server": "151.242.31.135",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.683229+00:00"
+    },
+    {
+      "server": "151.242.31.143",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.693531+00:00"
+    },
+    {
+      "server": "151.242.31.187",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.696884+00:00"
+    },
+    {
+      "server": "151.242.31.189",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.845398+00:00"
+    },
+    {
+      "server": "151.242.31.196",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.652947+00:00"
+    },
+    {
+      "server": "151.242.31.198",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.689110+00:00"
+    },
+    {
+      "server": "151.242.31.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.841665+00:00"
+    },
+    {
+      "server": "151.242.31.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.644363+00:00"
+    },
+    {
+      "server": "151.242.31.45",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.832103+00:00"
+    },
+    {
+      "server": "151.242.31.87",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.774149+00:00"
+    },
+    {
+      "server": "151.242.31.88",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.626614+00:00"
+    },
+    {
+      "server": "151.244.14.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.741746+00:00"
+    },
+    {
+      "server": "151.244.14.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.689715+00:00"
+    },
+    {
+      "server": "151.244.14.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.738819+00:00"
+    },
+    {
+      "server": "151.244.213.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.670222+00:00"
+    },
+    {
+      "server": "151.244.213.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.660166+00:00"
+    },
+    {
+      "server": "151.244.213.51",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.680820+00:00"
+    },
+    {
+      "server": "151.244.213.53",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.813625+00:00"
+    },
+    {
+      "server": "151.244.213.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.668139+00:00"
+    },
+    {
+      "server": "151.244.213.60",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.820146+00:00"
+    },
+    {
+      "server": "151.244.213.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.636094+00:00"
+    },
+    {
+      "server": "151.245.115.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.859974+00:00"
+    },
+    {
+      "server": "151.247.44.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.697950+00:00"
+    },
+    {
+      "server": "151.247.44.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.866704+00:00"
+    },
+    {
+      "server": "151.247.44.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.726070+00:00"
+    },
+    {
+      "server": "151.247.44.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.849709+00:00"
+    },
+    {
+      "server": "151.247.44.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.619456+00:00"
+    },
+    {
+      "server": "151.247.78.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.671986+00:00"
+    },
+    {
+      "server": "151.247.78.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.668762+00:00"
+    },
+    {
+      "server": "151.247.78.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.768400+00:00"
+    },
+    {
+      "server": "151.247.78.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.739973+00:00"
+    },
+    {
+      "server": "151.247.78.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.772999+00:00"
+    },
+    {
+      "server": "151.247.78.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.660457+00:00"
+    },
+    {
+      "server": "151.247.78.81",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.684438+00:00"
+    },
+    {
+      "server": "151.247.88.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.848929+00:00"
+    },
+    {
+      "server": "151.247.88.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.804678+00:00"
+    },
+    {
+      "server": "151.247.88.51",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.819602+00:00"
+    },
+    {
+      "server": "151.247.88.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.730498+00:00"
+    },
+    {
+      "server": "151.247.88.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.675765+00:00"
+    },
+    {
+      "server": "151.247.88.70",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.625357+00:00"
+    },
+    {
+      "server": "151.247.88.79",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.815614+00:00"
+    },
+    {
+      "server": "151.247.88.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.725051+00:00"
+    },
+    {
+      "server": "151.247.88.87",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.869592+00:00"
+    },
+    {
+      "server": "151.247.88.88",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.668198+00:00"
+    },
+    {
+      "server": "151.247.88.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.775097+00:00"
+    },
+    {
+      "server": "151.247.88.90",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.724122+00:00"
+    },
+    {
+      "server": "151.247.88.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.698568+00:00"
+    },
+    {
+      "server": "155.117.215.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.721787+00:00"
+    },
+    {
+      "server": "155.117.215.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.753633+00:00"
+    },
+    {
+      "server": "157.254.251.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.733939+00:00"
+    },
+    {
+      "server": "157.254.251.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.662348+00:00"
+    },
+    {
+      "server": "157.254.251.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.688888+00:00"
+    },
+    {
+      "server": "157.254.251.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.832314+00:00"
+    },
+    {
+      "server": "158.173.142.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.846362+00:00"
+    },
+    {
+      "server": "158.173.16.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.752085+00:00"
+    },
+    {
+      "server": "158.173.196.71",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.755430+00:00"
+    },
+    {
+      "server": "158.173.197.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.782237+00:00"
+    },
+    {
+      "server": "158.173.198.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.698536+00:00"
+    },
+    {
+      "server": "158.173.199.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.647144+00:00"
+    },
+    {
+      "server": "158.173.199.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.704428+00:00"
+    },
+    {
+      "server": "158.173.199.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.653967+00:00"
+    },
+    {
+      "server": "163.8.44.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.865314+00:00"
+    },
+    {
+      "server": "168.222.66.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.639671+00:00"
+    },
+    {
+      "server": "172.111.130.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.623292+00:00"
+    },
+    {
+      "server": "172.252.128.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.687063+00:00"
+    },
+    {
+      "server": "172.252.128.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.800626+00:00"
+    },
+    {
+      "server": "172.252.128.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.650616+00:00"
+    },
+    {
+      "server": "172.252.128.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.618068+00:00"
+    },
+    {
+      "server": "172.252.128.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.698380+00:00"
+    },
+    {
+      "server": "172.252.128.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.860580+00:00"
+    },
+    {
+      "server": "172.252.128.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.747230+00:00"
+    },
+    {
+      "server": "173.232.182.107",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.850570+00:00"
+    },
+    {
+      "server": "173.232.182.108",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.717707+00:00"
+    },
+    {
+      "server": "173.232.182.132",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.865458+00:00"
+    },
+    {
+      "server": "173.232.182.144",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.826646+00:00"
+    },
+    {
+      "server": "173.232.182.153",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.795554+00:00"
+    },
+    {
+      "server": "173.232.182.160",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.850434+00:00"
+    },
+    {
+      "server": "173.232.182.161",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.729970+00:00"
+    },
+    {
+      "server": "173.232.182.170",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.867805+00:00"
+    },
+    {
+      "server": "173.232.182.171",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.739291+00:00"
+    },
+    {
+      "server": "173.232.182.177",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.618625+00:00"
+    },
+    {
+      "server": "173.232.182.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.666522+00:00"
+    },
+    {
+      "server": "173.232.182.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.862881+00:00"
+    },
+    {
+      "server": "173.232.182.61",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.734483+00:00"
+    },
+    {
+      "server": "173.232.182.69",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.762984+00:00"
+    },
+    {
+      "server": "173.232.182.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.852565+00:00"
+    },
+    {
+      "server": "173.232.182.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.821606+00:00"
+    },
+    {
+      "server": "173.232.182.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.705273+00:00"
+    },
+    {
+      "server": "173.232.182.81",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.809536+00:00"
+    },
+    {
+      "server": "173.232.182.88",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.705568+00:00"
+    },
+    {
+      "server": "173.232.182.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.733701+00:00"
+    },
+    {
+      "server": "173.232.182.96",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.763314+00:00"
+    },
+    {
+      "server": "173.232.182.97",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.831079+00:00"
+    },
+    {
+      "server": "173.232.182.99",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.733261+00:00"
+    },
+    {
+      "server": "173.232.186.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.830520+00:00"
+    },
+    {
+      "server": "173.232.186.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.822331+00:00"
+    },
+    {
+      "server": "173.232.186.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.621553+00:00"
+    },
+    {
+      "server": "173.232.186.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.746847+00:00"
+    },
+    {
+      "server": "173.232.201.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.640863+00:00"
+    },
+    {
+      "server": "173.232.201.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.648629+00:00"
+    },
+    {
+      "server": "173.232.201.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.750940+00:00"
+    },
+    {
+      "server": "173.232.201.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.779054+00:00"
+    },
+    {
+      "server": "173.232.201.60",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.683818+00:00"
+    },
+    {
+      "server": "173.232.201.61",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.649125+00:00"
+    },
+    {
+      "server": "173.232.201.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.658962+00:00"
+    },
+    {
+      "server": "173.249.164.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.747852+00:00"
+    },
+    {
+      "server": "176.116.33.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.811617+00:00"
+    },
+    {
+      "server": "176.116.33.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.827902+00:00"
+    },
+    {
+      "server": "176.116.34.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.870035+00:00"
+    },
+    {
+      "server": "176.116.34.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.683847+00:00"
+    },
+    {
+      "server": "176.116.34.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.744542+00:00"
+    },
+    {
+      "server": "176.116.35.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.743341+00:00"
+    },
+    {
+      "server": "176.116.35.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.679825+00:00"
+    },
+    {
+      "server": "176.116.35.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.749145+00:00"
+    },
+    {
+      "server": "176.126.192.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.669111+00:00"
+    },
+    {
+      "server": "176.126.194.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.756800+00:00"
+    },
+    {
+      "server": "176.126.194.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.757438+00:00"
+    },
+    {
+      "server": "178.208.178.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.735476+00:00"
+    },
+    {
+      "server": "178.208.178.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.674223+00:00"
+    },
+    {
+      "server": "178.208.179.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.699761+00:00"
+    },
+    {
+      "server": "178.208.186.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.823282+00:00"
+    },
+    {
+      "server": "178.208.186.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.737827+00:00"
+    },
+    {
+      "server": "178.208.186.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.681740+00:00"
+    },
+    {
+      "server": "178.83.114.116",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.792965+00:00"
+    },
+    {
+      "server": "178.83.114.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.712394+00:00"
+    },
+    {
+      "server": "178.83.114.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.686729+00:00"
+    },
+    {
+      "server": "178.83.114.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.716858+00:00"
+    },
+    {
+      "server": "178.83.114.33",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.721988+00:00"
+    },
+    {
+      "server": "178.83.114.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.712865+00:00"
+    },
+    {
+      "server": "178.83.114.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.758585+00:00"
+    },
+    {
+      "server": "178.83.114.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.668169+00:00"
+    },
+    {
+      "server": "178.83.114.53",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.858501+00:00"
+    },
+    {
+      "server": "178.83.114.62",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.837472+00:00"
+    },
+    {
+      "server": "178.83.114.71",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.781454+00:00"
+    },
+    {
+      "server": "178.83.114.78",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.755486+00:00"
+    },
+    {
+      "server": "178.83.114.80",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.862737+00:00"
+    },
+    {
+      "server": "178.83.114.87",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.816122+00:00"
+    },
+    {
+      "server": "178.83.114.88",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.687128+00:00"
+    },
+    {
+      "server": "178.83.114.89",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.691207+00:00"
+    },
+    {
+      "server": "178.83.114.98",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.652754+00:00"
+    },
+    {
+      "server": "178.83.150.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.719535+00:00"
+    },
+    {
+      "server": "178.83.150.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.743309+00:00"
+    },
+    {
+      "server": "178.83.150.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.649645+00:00"
+    },
+    {
+      "server": "178.83.209.115",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.640224+00:00"
+    },
+    {
+      "server": "178.83.209.124",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.774017+00:00"
+    },
+    {
+      "server": "178.83.209.126",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.644186+00:00"
+    },
+    {
+      "server": "178.83.209.133",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.741804+00:00"
+    },
+    {
+      "server": "178.83.209.135",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.682640+00:00"
+    },
+    {
+      "server": "178.83.209.141",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.662104+00:00"
+    },
+    {
+      "server": "178.83.209.142",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.665404+00:00"
+    },
+    {
+      "server": "178.83.209.150",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.640193+00:00"
+    },
+    {
+      "server": "178.83.209.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.749116+00:00"
+    },
+    {
+      "server": "178.83.209.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.632345+00:00"
+    },
+    {
+      "server": "178.83.209.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.846237+00:00"
+    },
+    {
+      "server": "178.83.209.42",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.754805+00:00"
+    },
+    {
+      "server": "178.83.209.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.848199+00:00"
+    },
+    {
+      "server": "178.83.209.60",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.701843+00:00"
+    },
+    {
+      "server": "178.83.209.69",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.871690+00:00"
+    },
+    {
+      "server": "178.83.209.78",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.671702+00:00"
+    },
+    {
+      "server": "178.83.209.79",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.747555+00:00"
+    },
+    {
+      "server": "178.83.96.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.746126+00:00"
+    },
+    {
+      "server": "178.83.96.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.803472+00:00"
+    },
+    {
+      "server": "178.83.96.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.695608+00:00"
+    },
+    {
+      "server": "178.92.58.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.828275+00:00"
+    },
+    {
+      "server": "178.92.58.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.722467+00:00"
+    },
+    {
+      "server": "178.92.58.33",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.832797+00:00"
+    },
+    {
+      "server": "178.92.58.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.737031+00:00"
+    },
+    {
+      "server": "178.92.58.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.744727+00:00"
+    },
+    {
+      "server": "178.92.58.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.773365+00:00"
+    },
+    {
+      "server": "178.93.212.108",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.827142+00:00"
+    },
+    {
+      "server": "178.93.212.115",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.812836+00:00"
+    },
+    {
+      "server": "178.93.212.124",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.661597+00:00"
+    },
+    {
+      "server": "178.93.212.126",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.675572+00:00"
+    },
+    {
+      "server": "178.93.212.135",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.841262+00:00"
+    },
+    {
+      "server": "178.93.212.151",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.832827+00:00"
+    },
+    {
+      "server": "178.93.212.153",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.645503+00:00"
+    },
+    {
+      "server": "178.93.212.160",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.701815+00:00"
+    },
+    {
+      "server": "178.93.212.179",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.637396+00:00"
+    },
+    {
+      "server": "178.93.212.180",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.841108+00:00"
+    },
+    {
+      "server": "178.93.212.187",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.650427+00:00"
+    },
+    {
+      "server": "178.93.212.188",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.728335+00:00"
+    },
+    {
+      "server": "178.93.212.189",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.853759+00:00"
+    },
+    {
+      "server": "178.93.212.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.688187+00:00"
+    },
+    {
+      "server": "178.93.212.223",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.755458+00:00"
+    },
+    {
+      "server": "178.93.212.225",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.776086+00:00"
+    },
+    {
+      "server": "178.93.212.231",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.646683+00:00"
+    },
+    {
+      "server": "178.93.212.232",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.701785+00:00"
+    },
+    {
+      "server": "178.93.212.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.774120+00:00"
+    },
+    {
+      "server": "178.93.212.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.742408+00:00"
+    },
+    {
+      "server": "178.93.212.70",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.781736+00:00"
+    },
+    {
+      "server": "178.93.212.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.757585+00:00"
+    },
+    {
+      "server": "178.93.212.81",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.748404+00:00"
+    },
+    {
+      "server": "178.93.212.88",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.779664+00:00"
+    },
+    {
+      "server": "178.93.212.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.848031+00:00"
+    },
+    {
+      "server": "178.93.231.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.780249+00:00"
+    },
+    {
+      "server": "178.93.231.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.738008+00:00"
+    },
+    {
+      "server": "178.93.231.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.847100+00:00"
+    },
+    {
+      "server": "178.93.231.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.814844+00:00"
+    },
+    {
+      "server": "178.93.231.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.755762+00:00"
+    },
+    {
+      "server": "178.93.231.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.754560+00:00"
+    },
+    {
+      "server": "178.93.91.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.846394+00:00"
+    },
+    {
+      "server": "178.95.224.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.840205+00:00"
+    },
+    {
+      "server": "178.95.224.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.851220+00:00"
+    },
+    {
+      "server": "18.133.224.248",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.630744+00:00"
+    },
+    {
+      "server": "185.116.172.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.798463+00:00"
+    },
+    {
+      "server": "185.116.172.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.640556+00:00"
+    },
+    {
+      "server": "185.122.130.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.782127+00:00"
+    },
+    {
+      "server": "185.155.103.208",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.708610+00:00"
+    },
+    {
+      "server": "185.155.103.209",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.781676+00:00"
+    },
+    {
+      "server": "185.155.103.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.822651+00:00"
+    },
+    {
+      "server": "185.155.103.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.776742+00:00"
+    },
+    {
+      "server": "185.164.175.106",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.874646+00:00"
+    },
+    {
+      "server": "185.164.175.115",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.854637+00:00"
+    },
+    {
+      "server": "185.164.175.133",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.647909+00:00"
+    },
+    {
+      "server": "185.164.175.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.758438+00:00"
+    },
+    {
+      "server": "185.164.175.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.713776+00:00"
+    },
+    {
+      "server": "185.164.175.33",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.629413+00:00"
+    },
+    {
+      "server": "185.164.175.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.679288+00:00"
+    },
+    {
+      "server": "185.164.175.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.642371+00:00"
+    },
+    {
+      "server": "185.164.175.78",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.625612+00:00"
+    },
+    {
+      "server": "185.164.175.79",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.864138+00:00"
+    },
+    {
+      "server": "185.164.175.81",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.660135+00:00"
+    },
+    {
+      "server": "185.176.204.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.641969+00:00"
+    },
+    {
+      "server": "185.176.206.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.642547+00:00"
+    },
+    {
+      "server": "185.204.92.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.629272+00:00"
+    },
+    {
+      "server": "185.215.132.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.803703+00:00"
+    },
+    {
+      "server": "185.215.132.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.856021+00:00"
+    },
+    {
+      "server": "185.215.132.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.629978+00:00"
+    },
+    {
+      "server": "185.215.132.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.799665+00:00"
+    },
+    {
+      "server": "185.215.132.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.809312+00:00"
+    },
+    {
+      "server": "185.215.132.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.765059+00:00"
+    },
+    {
+      "server": "185.215.133.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.788800+00:00"
+    },
+    {
+      "server": "185.222.203.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.775126+00:00"
+    },
+    {
+      "server": "185.230.230.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.777669+00:00"
+    },
+    {
+      "server": "185.230.230.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.751204+00:00"
+    },
+    {
+      "server": "186.241.190.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.695251+00:00"
+    },
+    {
+      "server": "188.191.111.18",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.635630+00:00"
+    },
+    {
+      "server": "188.191.111.19",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.687098+00:00"
+    },
+    {
+      "server": "188.191.111.27",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.659985+00:00"
+    },
+    {
+      "server": "188.191.111.38",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.705422+00:00"
+    },
+    {
+      "server": "188.191.111.46",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.726457+00:00"
+    },
+    {
+      "server": "188.191.111.59",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.864271+00:00"
+    },
+    {
+      "server": "188.191.111.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.797150+00:00"
+    },
+    {
+      "server": "188.208.48.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.654985+00:00"
+    },
+    {
+      "server": "188.208.51.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.684135+00:00"
+    },
+    {
+      "server": "188.221.171.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.631786+00:00"
+    },
+    {
+      "server": "193.151.160.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.792140+00:00"
+    },
+    {
+      "server": "193.151.160.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.629616+00:00"
+    },
+    {
+      "server": "193.151.160.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.754834+00:00"
+    },
+    {
+      "server": "193.151.161.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.760443+00:00"
+    },
+    {
+      "server": "193.151.161.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.670407+00:00"
+    },
+    {
+      "server": "193.151.163.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.701290+00:00"
+    },
+    {
+      "server": "193.151.163.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.729030+00:00"
+    },
+    {
+      "server": "193.151.163.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.644765+00:00"
+    },
+    {
+      "server": "194.45.47.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.688220+00:00"
+    },
+    {
+      "server": "194.45.47.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.826683+00:00"
+    },
+    {
+      "server": "195.123.226.21",
+      "server_port": 443,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.772747+00:00"
+    },
+    {
+      "server": "202.50.253.101",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.828305+00:00"
+    },
+    {
+      "server": "202.50.253.106",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.702776+00:00"
+    },
+    {
+      "server": "202.50.253.108",
+      "server_port": 2999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.729426+00:00"
+    },
+    {
+      "server": "202.50.253.115",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.843748+00:00"
+    },
+    {
+      "server": "202.50.253.119",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.868200+00:00"
+    },
+    {
+      "server": "202.50.253.124",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.749172+00:00"
+    },
+    {
+      "server": "202.50.253.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.634181+00:00"
+    },
+    {
+      "server": "202.50.253.18",
+      "server_port": 2999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.845672+00:00"
+    },
+    {
+      "server": "202.50.253.20",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.828798+00:00"
+    },
+    {
+      "server": "202.50.253.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.766980+00:00"
+    },
+    {
+      "server": "202.50.253.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.661880+00:00"
+    },
+    {
+      "server": "202.50.253.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.786438+00:00"
+    },
+    {
+      "server": "202.50.253.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.720744+00:00"
+    },
+    {
+      "server": "202.50.253.36",
+      "server_port": 2999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.844101+00:00"
+    },
+    {
+      "server": "202.50.253.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.826204+00:00"
+    },
+    {
+      "server": "202.50.253.45",
+      "server_port": 2999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.684515+00:00"
+    },
+    {
+      "server": "202.50.253.51",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.806792+00:00"
+    },
+    {
+      "server": "202.50.253.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.695551+00:00"
+    },
+    {
+      "server": "202.50.253.54",
+      "server_port": 2999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.770750+00:00"
+    },
+    {
+      "server": "202.50.253.63",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.632375+00:00"
+    },
+    {
+      "server": "202.50.253.65",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.631820+00:00"
+    },
+    {
+      "server": "202.50.253.69",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.754588+00:00"
+    },
+    {
+      "server": "202.50.253.70",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.823994+00:00"
+    },
+    {
+      "server": "202.50.253.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.681297+00:00"
+    },
+    {
+      "server": "202.50.253.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.867215+00:00"
+    },
+    {
+      "server": "202.50.253.92",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.635599+00:00"
+    },
+    {
+      "server": "202.50.253.96",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.621861+00:00"
+    },
+    {
+      "server": "202.50.253.9",
+      "server_port": 2999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.663412+00:00"
+    },
+    {
+      "server": "207.210.103.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.648801+00:00"
+    },
+    {
+      "server": "207.210.125.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.819153+00:00"
+    },
+    {
+      "server": "207.210.125.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.852772+00:00"
+    },
+    {
+      "server": "207.210.125.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.848059+00:00"
+    },
+    {
+      "server": "207.210.125.33",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.876068+00:00"
+    },
+    {
+      "server": "207.210.125.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.763620+00:00"
+    },
+    {
+      "server": "207.210.125.42",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.646854+00:00"
+    },
+    {
+      "server": "207.210.125.45",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.856822+00:00"
+    },
+    {
+      "server": "207.210.125.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.619312+00:00"
+    },
+    {
+      "server": "207.210.125.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.860201+00:00"
+    },
+    {
+      "server": "207.210.125.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.766313+00:00"
+    },
+    {
+      "server": "212.135.82.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.695399+00:00"
+    },
+    {
+      "server": "212.135.82.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.816959+00:00"
+    },
+    {
+      "server": "212.135.83.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.693500+00:00"
+    },
+    {
+      "server": "216.122.186.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.624054+00:00"
+    },
+    {
+      "server": "216.122.186.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.637540+00:00"
+    },
+    {
+      "server": "216.122.186.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.622190+00:00"
+    },
+    {
+      "server": "216.122.186.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.763279+00:00"
+    },
+    {
+      "server": "216.122.186.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.706203+00:00"
+    },
+    {
+      "server": "216.122.186.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.834053+00:00"
+    },
+    {
+      "server": "216.122.186.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.618113+00:00"
+    },
+    {
+      "server": "216.122.186.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.772857+00:00"
+    },
+    {
+      "server": "216.122.186.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.706654+00:00"
+    },
+    {
+      "server": "216.122.186.44",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.728872+00:00"
+    },
+    {
+      "server": "216.122.186.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.861591+00:00"
+    },
+    {
+      "server": "216.122.186.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.876036+00:00"
+    },
+    {
+      "server": "216.122.186.60",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.844449+00:00"
+    },
+    {
+      "server": "216.122.186.62",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.621110+00:00"
+    },
+    {
+      "server": "216.122.186.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.762829+00:00"
+    },
+    {
+      "server": "217.119.143.8",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.645534+00:00"
+    },
+    {
+      "server": "217.216.242.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.739486+00:00"
+    },
+    {
+      "server": "217.216.242.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.860173+00:00"
+    },
+    {
+      "server": "217.216.242.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.821635+00:00"
+    },
+    {
+      "server": "217.216.243.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.800598+00:00"
+    },
+    {
+      "server": "217.216.243.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.706940+00:00"
+    },
+    {
+      "server": "217.216.243.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.775068+00:00"
+    },
+    {
+      "server": "217.216.246.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.792999+00:00"
+    },
+    {
+      "server": "217.217.212.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.689421+00:00"
+    },
+    {
+      "server": "217.217.212.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.853399+00:00"
+    },
+    {
+      "server": "217.217.212.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.680568+00:00"
+    },
+    {
+      "server": "217.217.212.51",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.874873+00:00"
+    },
+    {
+      "server": "217.217.212.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.631987+00:00"
+    },
+    {
+      "server": "3.252.124.215",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.766766+00:00"
+    },
+    {
+      "server": "31.56.102.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.822888+00:00"
+    },
+    {
+      "server": "31.57.98.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.725221+00:00"
+    },
+    {
+      "server": "31.57.98.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.697905+00:00"
+    },
+    {
+      "server": "31.57.98.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.630445+00:00"
+    },
+    {
+      "server": "31.59.70.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.758408+00:00"
+    },
+    {
+      "server": "31.77.118.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.802390+00:00"
+    },
+    {
+      "server": "31.77.118.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.824115+00:00"
+    },
+    {
+      "server": "34.242.86.74",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.647328+00:00"
+    },
+    {
+      "server": "35.179.112.169",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.725390+00:00"
+    },
+    {
+      "server": "40.27.216.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.644421+00:00"
+    },
+    {
+      "server": "40.27.216.63",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.817698+00:00"
+    },
+    {
+      "server": "40.27.216.70",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.817508+00:00"
+    },
+    {
+      "server": "40.27.216.71",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.754283+00:00"
+    },
+    {
+      "server": "40.27.216.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.763014+00:00"
+    },
+    {
+      "server": "40.27.216.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.764846+00:00"
+    },
+    {
+      "server": "40.27.216.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.769636+00:00"
+    },
+    {
+      "server": "45.129.133.209",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.714738+00:00"
+    },
+    {
+      "server": "45.129.133.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.829275+00:00"
+    },
+    {
+      "server": "45.129.133.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.654795+00:00"
+    },
+    {
+      "server": "45.159.13.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.677777+00:00"
+    },
+    {
+      "server": "45.159.13.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.740814+00:00"
+    },
+    {
+      "server": "45.159.13.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.866675+00:00"
+    },
+    {
+      "server": "45.159.13.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.649320+00:00"
+    },
+    {
+      "server": "45.159.13.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.737578+00:00"
+    },
+    {
+      "server": "45.43.192.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.741775+00:00"
+    },
+    {
+      "server": "45.43.192.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.773029+00:00"
+    },
+    {
+      "server": "45.43.192.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.646565+00:00"
+    },
+    {
+      "server": "45.43.192.62",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.783710+00:00"
+    },
+    {
+      "server": "45.43.192.63",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.683259+00:00"
+    },
+    {
+      "server": "45.43.192.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.872562+00:00"
+    },
+    {
+      "server": "45.43.192.87",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.698596+00:00"
+    },
+    {
+      "server": "45.43.192.88",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.811656+00:00"
+    },
+    {
+      "server": "45.43.192.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.852411+00:00"
+    },
+    {
+      "server": "45.43.192.90",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.714089+00:00"
+    },
+    {
+      "server": "45.43.206.124",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.758882+00:00"
+    },
+    {
+      "server": "45.43.206.168",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.713043+00:00"
+    },
+    {
+      "server": "45.43.206.170",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.781707+00:00"
+    },
+    {
+      "server": "45.43.206.171",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.661055+00:00"
+    },
+    {
+      "server": "45.43.206.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.831365+00:00"
+    },
+    {
+      "server": "45.43.206.42",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.645924+00:00"
+    },
+    {
+      "server": "45.43.206.45",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.820522+00:00"
+    },
+    {
+      "server": "45.43.206.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.811946+00:00"
+    },
+    {
+      "server": "45.43.206.78",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.876361+00:00"
+    },
+    {
+      "server": "45.43.206.99",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.684345+00:00"
+    },
+    {
+      "server": "45.86.48.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.768429+00:00"
+    },
+    {
+      "server": "45.86.48.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.713355+00:00"
+    },
+    {
+      "server": "45.86.50.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.735880+00:00"
+    },
+    {
+      "server": "45.86.50.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.756197+00:00"
+    },
+    {
+      "server": "45.86.50.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.777698+00:00"
+    },
+    {
+      "server": "45.86.50.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.833575+00:00"
+    },
+    {
+      "server": "45.86.50.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.622225+00:00"
+    },
+    {
+      "server": "45.86.51.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.640524+00:00"
+    },
+    {
+      "server": "45.86.51.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.858154+00:00"
+    },
+    {
+      "server": "45.86.51.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.829082+00:00"
+    },
+    {
+      "server": "50.3.39.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.671556+00:00"
+    },
+    {
+      "server": "50.3.39.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.697396+00:00"
+    },
+    {
+      "server": "50.3.39.44",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.834451+00:00"
+    },
+    {
+      "server": "50.3.39.51",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.748294+00:00"
+    },
+    {
+      "server": "50.3.39.61",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.842375+00:00"
+    },
+    {
+      "server": "50.3.39.63",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.730080+00:00"
+    },
+    {
+      "server": "51.15.19.206",
+      "server_port": 8443,
+      "scheme": "hysteria2",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.652722+00:00"
+    },
+    {
+      "server": "54.155.81.210",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.822361+00:00"
+    },
+    {
+      "server": "54.195.132.67",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.634677+00:00"
+    },
+    {
+      "server": "54.247.210.198",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.758751+00:00"
+    },
+    {
+      "server": "57.128.231.218",
+      "server_port": 1007,
+      "scheme": "socks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.848314+00:00"
+    },
+    {
+      "server": "62.41.37.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.844589+00:00"
+    },
+    {
+      "server": "62.41.37.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.749490+00:00"
+    },
+    {
+      "server": "62.41.37.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.841968+00:00"
+    },
+    {
+      "server": "64.204.147.124",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.801705+00:00"
+    },
+    {
+      "server": "64.204.147.144",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.875249+00:00"
+    },
+    {
+      "server": "64.204.147.151",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.809715+00:00"
+    },
+    {
+      "server": "64.204.147.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.850901+00:00"
+    },
+    {
+      "server": "64.204.147.177",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.770782+00:00"
+    },
+    {
+      "server": "64.204.147.179",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.826990+00:00"
+    },
+    {
+      "server": "64.204.147.188",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.631559+00:00"
+    },
+    {
+      "server": "64.204.147.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.839207+00:00"
+    },
+    {
+      "server": "64.204.147.207",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.741930+00:00"
+    },
+    {
+      "server": "64.204.147.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.875565+00:00"
+    },
+    {
+      "server": "64.204.147.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.804417+00:00"
+    },
+    {
+      "server": "64.204.147.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.743370+00:00"
+    },
+    {
+      "server": "64.204.147.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.667644+00:00"
+    },
+    {
+      "server": "64.204.147.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.673958+00:00"
+    },
+    {
+      "server": "64.204.147.79",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.869505+00:00"
+    },
+    {
+      "server": "64.204.147.81",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.775272+00:00"
+    },
+    {
+      "server": "64.204.147.97",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.712658+00:00"
+    },
+    {
+      "server": "64.204.147.99",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.623476+00:00"
+    },
+    {
+      "server": "64.50.179.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.760262+00:00"
+    },
+    {
+      "server": "64.50.179.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.658314+00:00"
+    },
+    {
+      "server": "68.67.199.114",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.763649+00:00"
+    },
+    {
+      "server": "68.67.199.116",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.685892+00:00"
+    },
+    {
+      "server": "68.67.199.123",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.829115+00:00"
+    },
+    {
+      "server": "68.67.199.126",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.803648+00:00"
+    },
+    {
+      "server": "68.67.199.132",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.654764+00:00"
+    },
+    {
+      "server": "68.67.199.134",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.874618+00:00"
+    },
+    {
+      "server": "68.67.199.135",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.629773+00:00"
+    },
+    {
+      "server": "68.67.199.150",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.671222+00:00"
+    },
+    {
+      "server": "68.67.199.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.861240+00:00"
+    },
+    {
+      "server": "68.67.199.160",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.697426+00:00"
+    },
+    {
+      "server": "68.67.199.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.664893+00:00"
+    },
+    {
+      "server": "68.67.199.179",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.732708+00:00"
+    },
+    {
+      "server": "68.67.199.186",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.846874+00:00"
+    },
+    {
+      "server": "68.67.199.187",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.792272+00:00"
+    },
+    {
+      "server": "68.67.199.188",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.734993+00:00"
+    },
+    {
+      "server": "68.67.199.189",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.803619+00:00"
+    },
+    {
+      "server": "68.67.199.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.841230+00:00"
+    },
+    {
+      "server": "68.67.199.197",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.686866+00:00"
+    },
+    {
+      "server": "68.67.199.213",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.844418+00:00"
+    },
+    {
+      "server": "68.67.199.216",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.771792+00:00"
+    },
+    {
+      "server": "68.67.199.233",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.725535+00:00"
+    },
+    {
+      "server": "68.67.199.234",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.639988+00:00"
+    },
+    {
+      "server": "68.67.199.240",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.856051+00:00"
+    },
+    {
+      "server": "68.67.199.242",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.793475+00:00"
+    },
+    {
+      "server": "68.67.199.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.865967+00:00"
+    },
+    {
+      "server": "68.67.199.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.647360+00:00"
+    },
+    {
+      "server": "68.67.199.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.706035+00:00"
+    },
+    {
+      "server": "68.67.199.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.865817+00:00"
+    },
+    {
+      "server": "68.67.199.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.812865+00:00"
+    },
+    {
+      "server": "68.67.199.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.809564+00:00"
+    },
+    {
+      "server": "68.67.199.51",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.722498+00:00"
+    },
+    {
+      "server": "68.67.199.53",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.821476+00:00"
+    },
+    {
+      "server": "68.67.199.62",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.678288+00:00"
+    },
+    {
+      "server": "68.67.199.69",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.752630+00:00"
+    },
+    {
+      "server": "68.67.199.78",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.697366+00:00"
+    },
+    {
+      "server": "68.67.199.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.779794+00:00"
+    },
+    {
+      "server": "68.67.199.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.871719+00:00"
+    },
+    {
+      "server": "69.33.238.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.667768+00:00"
+    },
+    {
+      "server": "69.33.238.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.693560+00:00"
+    },
+    {
+      "server": "69.33.238.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.700040+00:00"
+    },
+    {
+      "server": "69.33.238.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.644332+00:00"
+    },
+    {
+      "server": "76.9.109.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.775038+00:00"
+    },
+    {
+      "server": "76.9.109.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.635414+00:00"
+    },
+    {
+      "server": "76.9.109.45",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.634560+00:00"
+    },
+    {
+      "server": "79.176.255.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.766796+00:00"
+    },
+    {
+      "server": "79.176.255.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.737002+00:00"
+    },
+    {
+      "server": "79.176.255.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.628184+00:00"
+    },
+    {
+      "server": "80.174.120.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.730738+00:00"
+    },
+    {
+      "server": "81.22.36.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.752660+00:00"
+    },
+    {
+      "server": "82.110.49.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.866262+00:00"
+    },
+    {
+      "server": "82.110.49.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.689268+00:00"
+    },
+    {
+      "server": "82.110.60.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.676953+00:00"
+    },
+    {
+      "server": "82.110.60.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.858471+00:00"
+    },
+    {
+      "server": "82.110.60.33",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.676820+00:00"
+    },
+    {
+      "server": "82.110.60.44",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.658490+00:00"
+    },
+    {
+      "server": "82.110.60.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.712364+00:00"
+    },
+    {
+      "server": "82.110.60.89",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.640695+00:00"
+    },
+    {
+      "server": "82.110.60.96",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.782769+00:00"
+    },
+    {
+      "server": "82.110.60.97",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.777963+00:00"
+    },
+    {
+      "server": "82.152.192.108",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.693149+00:00"
+    },
+    {
+      "server": "82.152.192.110",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.843378+00:00"
+    },
+    {
+      "server": "82.152.192.111",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.856504+00:00"
+    },
+    {
+      "server": "82.152.192.151",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.848479+00:00"
+    },
+    {
+      "server": "82.152.192.152",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.676704+00:00"
+    },
+    {
+      "server": "82.152.192.153",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.802773+00:00"
+    },
+    {
+      "server": "82.152.192.167",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.738037+00:00"
+    },
+    {
+      "server": "82.152.192.168",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.750241+00:00"
+    },
+    {
+      "server": "82.152.192.183",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.797675+00:00"
+    },
+    {
+      "server": "82.152.192.192",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.758070+00:00"
+    },
+    {
+      "server": "82.152.192.216",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.630193+00:00"
+    },
+    {
+      "server": "82.152.192.217",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.759060+00:00"
+    },
+    {
+      "server": "82.152.192.218",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.736604+00:00"
+    },
+    {
+      "server": "82.152.192.21",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.773490+00:00"
+    },
+    {
+      "server": "82.152.192.223",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.672756+00:00"
+    },
+    {
+      "server": "82.152.192.224",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.655774+00:00"
+    },
+    {
+      "server": "82.152.192.226",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.801135+00:00"
+    },
+    {
+      "server": "82.152.192.240",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.621410+00:00"
+    },
+    {
+      "server": "82.152.192.30",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.874551+00:00"
+    },
+    {
+      "server": "82.152.192.38",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.869536+00:00"
+    },
+    {
+      "server": "82.152.192.39",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.822859+00:00"
+    },
+    {
+      "server": "82.152.192.43",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.775762+00:00"
+    },
+    {
+      "server": "82.152.192.44",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.764817+00:00"
+    },
+    {
+      "server": "82.152.192.53",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.707351+00:00"
+    },
+    {
+      "server": "82.152.192.58",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.765994+00:00"
+    },
+    {
+      "server": "82.152.192.60",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.693335+00:00"
+    },
+    {
+      "server": "82.152.192.65",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.846002+00:00"
+    },
+    {
+      "server": "82.152.192.85",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.641668+00:00"
+    },
+    {
+      "server": "82.152.192.94",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.840241+00:00"
+    },
+    {
+      "server": "82.152.192.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.718961+00:00"
+    },
+    {
+      "server": "82.153.233.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.827171+00:00"
+    },
+    {
+      "server": "82.153.233.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.764241+00:00"
+    },
+    {
+      "server": "82.153.233.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.842705+00:00"
+    },
+    {
+      "server": "82.153.233.45",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.770319+00:00"
+    },
+    {
+      "server": "82.153.233.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.836349+00:00"
+    },
+    {
+      "server": "82.153.233.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.869565+00:00"
+    },
+    {
+      "server": "82.153.233.63",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.718243+00:00"
+    },
+    {
+      "server": "82.153.233.70",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.638597+00:00"
+    },
+    {
+      "server": "82.153.233.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.703956+00:00"
+    },
+    {
+      "server": "82.153.233.79",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.868570+00:00"
+    },
+    {
+      "server": "82.153.233.81",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.667616+00:00"
+    },
+    {
+      "server": "82.153.62.106",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.748910+00:00"
+    },
+    {
+      "server": "82.153.62.107",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.654313+00:00"
+    },
+    {
+      "server": "82.153.62.108",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.671377+00:00"
+    },
+    {
+      "server": "82.153.62.115",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.836048+00:00"
+    },
+    {
+      "server": "82.153.62.117",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.862851+00:00"
+    },
+    {
+      "server": "82.153.62.161",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.752831+00:00"
+    },
+    {
+      "server": "82.153.62.169",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.644448+00:00"
+    },
+    {
+      "server": "82.153.62.180",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.661848+00:00"
+    },
+    {
+      "server": "82.153.62.188",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.645034+00:00"
+    },
+    {
+      "server": "82.153.62.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.721437+00:00"
+    },
+    {
+      "server": "82.153.62.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.830334+00:00"
+    },
+    {
+      "server": "82.153.62.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.619985+00:00"
+    },
+    {
+      "server": "82.153.62.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.653837+00:00"
+    },
+    {
+      "server": "82.153.62.33",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.747262+00:00"
+    },
+    {
+      "server": "82.153.62.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.761636+00:00"
+    },
+    {
+      "server": "82.153.62.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.780724+00:00"
+    },
+    {
+      "server": "82.153.62.42",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.661909+00:00"
+    },
+    {
+      "server": "82.153.62.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.731101+00:00"
+    },
+    {
+      "server": "82.153.62.44",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.848343+00:00"
+    },
+    {
+      "server": "82.153.62.52",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.708424+00:00"
+    },
+    {
+      "server": "82.153.62.61",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.852536+00:00"
+    },
+    {
+      "server": "82.153.62.96",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.773661+00:00"
+    },
+    {
+      "server": "82.153.62.99",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.626731+00:00"
+    },
+    {
+      "server": "82.22.99.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.782798+00:00"
+    },
+    {
+      "server": "82.22.99.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.756529+00:00"
+    },
+    {
+      "server": "82.23.165.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.662788+00:00"
+    },
+    {
+      "server": "82.23.165.69",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.696852+00:00"
+    },
+    {
+      "server": "82.23.165.70",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.860140+00:00"
+    },
+    {
+      "server": "82.23.165.71",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.750415+00:00"
+    },
+    {
+      "server": "82.23.165.79",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.839688+00:00"
+    },
+    {
+      "server": "82.40.51.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.865651+00:00"
+    },
+    {
+      "server": "82.40.51.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.834420+00:00"
+    },
+    {
+      "server": "82.40.51.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.791032+00:00"
+    },
+    {
+      "server": "82.40.51.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.860111+00:00"
+    },
+    {
+      "server": "82.47.13.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.624085+00:00"
+    },
+    {
+      "server": "82.47.13.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.773984+00:00"
+    },
+    {
+      "server": "82.47.13.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.733121+00:00"
+    },
+    {
+      "server": "82.47.142.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.628538+00:00"
+    },
+    {
+      "server": "82.47.148.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.636472+00:00"
+    },
+    {
+      "server": "82.47.148.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.836319+00:00"
+    },
+    {
+      "server": "82.47.148.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.623616+00:00"
+    },
+    {
+      "server": "82.47.148.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.706005+00:00"
+    },
+    {
+      "server": "82.47.148.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.823252+00:00"
+    },
+    {
+      "server": "82.47.148.33",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.799636+00:00"
+    },
+    {
+      "server": "82.47.148.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.733896+00:00"
+    },
+    {
+      "server": "82.47.148.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.852306+00:00"
+    },
+    {
+      "server": "83.245.45.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.639144+00:00"
+    },
+    {
+      "server": "83.245.45.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.801164+00:00"
+    },
+    {
+      "server": "84.75.165.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.700461+00:00"
+    },
+    {
+      "server": "84.75.165.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.757778+00:00"
+    },
+    {
+      "server": "84.75.165.25",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.807887+00:00"
+    },
+    {
+      "server": "84.75.165.26",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.736058+00:00"
+    },
+    {
+      "server": "84.75.165.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.728015+00:00"
+    },
+    {
+      "server": "84.75.165.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.685438+00:00"
+    },
+    {
+      "server": "87.229.35.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.779025+00:00"
+    },
+    {
+      "server": "87.229.48.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.838052+00:00"
+    },
+    {
+      "server": "87.229.48.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.660017+00:00"
+    },
+    {
+      "server": "87.229.48.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.763907+00:00"
+    },
+    {
+      "server": "87.82.206.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.859556+00:00"
+    },
+    {
+      "server": "87.82.206.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.809431+00:00"
+    },
+    {
+      "server": "87.82.61.125",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.667586+00:00"
+    },
+    {
+      "server": "87.82.61.126",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.755311+00:00"
+    },
+    {
+      "server": "87.82.61.35",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.754251+00:00"
+    },
+    {
+      "server": "87.82.61.36",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.633040+00:00"
+    },
+    {
+      "server": "87.82.61.72",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.740005+00:00"
+    },
+    {
+      "server": "87.82.61.80",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.754531+00:00"
+    },
+    {
+      "server": "87.82.61.88",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.666975+00:00"
+    },
+    {
+      "server": "87.82.61.89",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.663999+00:00"
+    },
+    {
+      "server": "87.82.61.90",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.651803+00:00"
+    },
+    {
+      "server": "87.82.61.99",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.799035+00:00"
+    },
+    {
+      "server": "87.83.1.15",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.816581+00:00"
+    },
+    {
+      "server": "87.83.1.24",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.633676+00:00"
+    },
+    {
+      "server": "87.83.1.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.624021+00:00"
+    },
+    {
+      "server": "87.83.1.43",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.798651+00:00"
+    },
+    {
+      "server": "87.83.1.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.693119+00:00"
+    },
+    {
+      "server": "87.83.171.18",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.692971+00:00"
+    },
+    {
+      "server": "87.83.171.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.645563+00:00"
+    },
+    {
+      "server": "87.83.235.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.644893+00:00"
+    },
+    {
+      "server": "87.83.235.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.804873+00:00"
+    },
+    {
+      "server": "87.83.235.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.682895+00:00"
+    },
+    {
+      "server": "87.86.208.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.853199+00:00"
+    },
+    {
+      "server": "87.86.208.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.829247+00:00"
+    },
+    {
+      "server": "89.40.166.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.815096+00:00"
+    },
+    {
+      "server": "91.124.168.17",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.772164+00:00"
+    },
+    {
+      "server": "91.146.124.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.758722+00:00"
+    },
+    {
+      "server": "91.146.124.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.665435+00:00"
+    },
+    {
+      "server": "92.113.194.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.644393+00:00"
+    },
+    {
+      "server": "92.113.194.7",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.732737+00:00"
+    },
+    {
+      "server": "92.113.194.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.673642+00:00"
+    },
+    {
+      "server": "93.177.115.27",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.847999+00:00"
+    },
+    {
+      "server": "93.177.115.42",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.810332+00:00"
+    },
+    {
+      "server": "93.177.115.45",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.689685+00:00"
+    },
+    {
+      "server": "93.177.115.96",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.803676+00:00"
+    },
+    {
+      "server": "93.177.115.9",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.788627+00:00"
+    },
+    {
+      "server": "95.134.118.6",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.874580+00:00"
+    },
+    {
+      "server": "95.134.118.8",
+      "server_port": 1270,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.695580+00:00"
+    },
+    {
+      "server": "95.155.131.106",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.794561+00:00"
+    },
+    {
+      "server": "95.155.131.117",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.706812+00:00"
+    },
+    {
+      "server": "95.155.131.132",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.642402+00:00"
+    },
+    {
+      "server": "95.155.131.141",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.825304+00:00"
+    },
+    {
+      "server": "95.155.131.160",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.740847+00:00"
+    },
+    {
+      "server": "95.155.131.169",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.731676+00:00"
+    },
+    {
+      "server": "95.155.131.16",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.647622+00:00"
+    },
+    {
+      "server": "95.155.131.171",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.750274+00:00"
+    },
+    {
+      "server": "95.155.131.34",
+      "server_port": 52014,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.759089+00:00"
+    },
+    {
+      "server": "95.155.131.42",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.668795+00:00"
+    },
+    {
+      "server": "95.155.131.54",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.815910+00:00"
+    },
+    {
+      "server": "95.155.131.69",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.744979+00:00"
+    },
+    {
+      "server": "95.155.131.87",
+      "server_port": 11371,
+      "scheme": "vmess",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.655805+00:00"
+    },
+    {
+      "server": "95.155.131.90",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.732020+00:00"
+    },
+    {
+      "server": "leviko-gb1448.shopingggg.ir",
+      "server_port": 443,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-mixed",
+      "rejected_at": "2026-12-26T15:27:10.711331+00:00"
+    },
+    {
+      "server": "leviko-il7549.shopingggg.ir",
+      "server_port": 19999,
+      "scheme": "shadowsocks",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.665269+00:00"
+    },
+    {
+      "server": "sino.bestsellers1.site",
+      "server_port": 2083,
+      "scheme": "vless",
+      "reason": "egress-dynamic-country",
+      "rejected_at": "2026-12-26T15:27:10.681602+00:00"
+    }
+  ]
+}
